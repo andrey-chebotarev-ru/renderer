@@ -79,7 +79,7 @@ public:
     template<bool depthTest>
     bool drawColoredTriangle(Triangle2 tri, const Color& fillColor);
 
-    template<bool depthTest, bool translucent>
+    template<bool depthTest, bool alphaTest>
     inline int drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
     
     template<bool depthTest>
@@ -90,6 +90,7 @@ public:
 
     void setPixel(uint32_t x, uint32_t y, const Color& color);
 
+    template <bool simd>
     size_t rasterize();
     
 private:
@@ -100,7 +101,7 @@ private:
         const CachedSurface& surf;
         int y;
         int mipLevel;
-        bool translucent;
+        bool alphaTest;
         bool depthTest;
     };
 
@@ -122,15 +123,26 @@ private:
     Span makeSpan(int y, const EdgeStep2D& a, const EdgeStep2D& b);
     void sortTriangle(Triangle2& triangle);
     
-    template<bool depthTest>
+    template<bool depthTest, bool masked, bool simd>
     inline void drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
     
+
+    template<bool depthTest, bool masked, bool clamp>
+    inline void drawBlock(int blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+
+    template<bool depthTest, bool masked, bool clamp, bool simd>
+    inline void drawBlock16(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+
+    template<bool depthTest, bool masked, bool clamp, bool simd>
+    inline void drawBlock8(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+
+    template<bool simd>
     inline void drawTranslucentSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
+
+    template<bool clamp, bool simd>
+    inline void drawTranslutedBlock(int blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
 
     template<bool depthTest>
     inline void drawColoredSpan(const Span& span, const Color& fillColor);
 
-    template<bool depthTest, bool masked, bool clamp>
-    inline void drawBlock(int blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
 };
-

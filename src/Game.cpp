@@ -58,6 +58,7 @@ static WadLoader wadLoader(textureManager);
 
 static bool limitFps = true;
 static RenderOptions renderOpts;
+static bool simd = true;
 
 
 static MapBuilder mapBuilder;
@@ -120,6 +121,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
     fullscreen = false;
 #endif
 
+    /*
     if (fullscreen) {
         windowWidth = displayMode->w;
         windowHeight = displayMode->h;
@@ -128,10 +130,11 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         windowWidth = viewportWidth;
         windowHeight = viewportHeight;
     }
+    */
 
 
-   // windowWidth = viewportWidth;
-   // windowHeight = viewportHeight;
+    windowWidth = viewportWidth;
+    windowHeight = viewportHeight;
 
 
     if (!SDL_CreateWindowAndRenderer("Game", windowWidth, windowHeight, SDL_WINDOW_RESIZABLE, &window, &sdlRenderer)) {
@@ -190,6 +193,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
         }
         if (event->key.key == SDLK_5) {
             limitFps = !limitFps;
+        }
+        if (event->key.key == SDLK_6) {
+            simd = !simd;
         }
         if (event->key.key == SDLK_W) {
             moveForward = true;
@@ -309,7 +315,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
         
 
-        renderStat = gameRenderer.drawScene(camera, renderOpts);
+        renderStat = gameRenderer.drawScene(camera, renderOpts, simd);
 
         const uint32_t* frameBuffer = gameRenderer.getFrameBuffer();
 
@@ -361,6 +367,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 80, "[3] Portals: %s", renderOpts.renderPortals ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] SIMD: %s", simd ? "On" : "Off");
 
     SDL_RenderPresent(sdlRenderer);  /* put it all on the screen! */
 

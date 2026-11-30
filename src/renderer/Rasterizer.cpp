@@ -1,6 +1,7 @@
 #include "Rasterizer.h"
 
 #include <cmath>
+#include <immintrin.h>
 
 const float Rasterizer::invTable[16] = { 1.0f, 1.0f / 2, 1.0f / 3, 1.0f / 4, 1.0f / 5, 1.0f / 6, 1.0f / 7, 1.0f / 8, 1.0f / 9, 1.0f / 10, 1.0f / 11, 1.0f / 12, 1.0f / 13, 1.0f / 14, 1.0f / 15, 1.0f / 16 };
 const float Rasterizer::mipScales[4] = { 1.0f, 0.5f, 0.25f, 0.125f };
@@ -107,7 +108,7 @@ void Rasterizer::setPixel(uint32_t x, uint32_t y, const Color& color)
     *(Color*)(frameBuffer + offset) = color;
 }
 
-template<bool depthTest>
+template<bool depthTest, bool masked, bool simd>
 inline void Rasterizer::drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel)
 {
     float scale = mipScales[mipLevel];
@@ -116,44 +117,36 @@ inline void Rasterizer::drawSpan(const Span& span, const CachedSurface& surf, ui
         return;
     }
 
-    if ((span.x1 < 0 && span.x2 < 0) || (span.x1 >= screenWidth && span.x2 >= screenWidth)) {
+    const int x1 = std::max(span.x1, 0);
+    const int x2 = std::min(span.x2, static_cast<int>(screenWidth));
+    const int spanLength = x2 - x1;
+
+    if (spanLength <= 0) {
         return;
     }
-
-    if (span.x1 == span.x2 || span.x2 <= span.x1) {
-        return;
-    }
-
-    int x1 = span.x1;
-    int x2 = span.x2;
 
     float uzStart = span.uz1;
     float vzStart = span.vz1;
     float izStart = span.iz1;
 
-    if (x1 < 0)
+    if (span.x1 < 0)
     {
-        uzStart = span.uz1 - x1 * span.uzStep;
-        vzStart = span.vz1 - x1 * span.vzStep;
-        izStart = span.iz1 - x1 * span.izStep;
+        const float offset = -span.x1;
 
-        x1 = 0;
+        uzStart += offset * span.uzStep;
+        vzStart += offset * span.vzStep;
+        izStart += offset * span.izStep;
     }
 
-    if (x2 > screenWidth) {
-        x2 = screenWidth - 1;
-    }
-
-    int x = x1;
-
-    int width = surf.widths[mipLevel];
-    int height = surf.heights[mipLevel];
+    const int width = surf.widths[mipLevel];
+    const int height = surf.heights[mipLevel];
 
     uint32_t* fbPtr = &frameBuffer[x1 + span.y * screenWidth];
     float* zbPtr = &zBuffer[x1 + span.y * screenWidth];
     uint32_t* pixPtr = reinterpret_cast<uint32_t*>(surf.pixels[mipLevel]);
-    
-    bool masked = surf.masked;
+
+    const int blockCount = spanLength >> 4; // spanLength / 16
+    int tailLength = spanLength & 15; // spanLength % 16
 
     float izStep = span.izStep;
 
@@ -161,62 +154,97 @@ inline void Rasterizer::drawSpan(const Span& span, const CachedSurface& surf, ui
     float uStart = (uzStart * zStart - surf.startU) * scale;
     float vStart = (vzStart * zStart - surf.startV) * scale;
 
-    while (x < x2)
-    {
-        int blockLength = std::min(x2 - x, 16);
+    if (blockCount > 0) {
 
-        float izEnd = izStart + span.izStep * blockLength;
-        float uzEnd = uzStart + span.uzStep * blockLength;
-        float vzEnd = vzStart + span.vzStep * blockLength;
+        const float izBlockStep = izStep * 16;
+        const float uzBlockStep = span.uzStep * 16;
+        const float vzBlockStep = span.vzStep * 16;
 
-        
-        float zEnd = 1.0f / izEnd;
-        float uEnd = (uzEnd * zEnd - surf.startU) * scale;
-        float vEnd = (vzEnd * zEnd - surf.startV) * scale;
+        for (int i = 0; i < blockCount; i++) {
 
-        float duDx = (uEnd - uStart) * invTable[blockLength - 1];
-        float dvDx = (vEnd - vStart) * invTable[blockLength - 1];
+            const float izEnd = izStart + izBlockStep;
+            const float uzEnd = uzStart + uzBlockStep;
+            const float vzEnd = vzStart + vzBlockStep;
 
-        float u = uStart;
-        float v = vStart;
-        float iz = izStart;
+            const float zEnd = 1.0f / izEnd;
+            const float uEnd = (uzEnd * zEnd - surf.startU) * scale;
+            const float vEnd = (vzEnd * zEnd - surf.startV) * scale;
 
-        // Оптимизация
-        float uMin = std::min(uStart, uEnd);
-        float uMax = std::max(uStart, uEnd);
-        
-        // Оптимизация
-        float vMin = std::min(vStart, vEnd);
-        float vMax = std::max(vStart, vEnd);
+            const float uStep = (uEnd - uStart) * invTable[15];
+            const float vStep = (vEnd - vStart) * invTable[15];
 
-        bool clamp = (uMin < 0.0f || uMax >= width || vMin < 0.0f || vMax >= height);
+            const float uMin = std::min(uStart, uEnd);
+            const float uMax = std::max(uStart, uEnd);
 
-        if (clamp) {
+            const float vMin = std::min(vStart, vEnd);
+            const float vMax = std::max(vStart, vEnd);
 
-            if (surf.masked) {
-                drawBlock<depthTest, true, true>(blockLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, duDx, dvDx, izStep, width, height);
+            const bool clamp = (uMin < 0.0f || uMax >= width || vMin < 0.0f || vMax >= height);
+
+            if (clamp) {
+                drawBlock16<depthTest, masked, true, simd>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
             }
             else {
-                drawBlock<depthTest, false, true>(blockLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, duDx, dvDx, izStep, width, height);
+                drawBlock16<depthTest, masked, false, simd>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
             }
+
+            uStart = uEnd;
+            vStart = vEnd;
+
+            uzStart = uzEnd;
+            vzStart = vzEnd;
+            izStart = izEnd;
         }
-        else {
-            if (surf.masked) {
-                drawBlock<depthTest, true, false>(blockLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, duDx, dvDx, izStep, width, height);
+
+    }
+
+    if (tailLength > 0) {
+
+        const float izEnd = izStart + span.izStep * tailLength;
+        const float uzEnd = uzStart + span.uzStep * tailLength;
+        const float vzEnd = vzStart + span.vzStep * tailLength;
+
+        const float zEnd = 1.0f / izEnd;
+        const float uEnd = (uzEnd * zEnd - surf.startU) * scale;
+        const float vEnd = (vzEnd * zEnd - surf.startV) * scale;
+
+        const float uStep = (uEnd - uStart) * invTable[tailLength - 1];
+        const float vStep = (vEnd - vStart) * invTable[tailLength - 1];
+
+        const float uMin = std::min(uStart, uEnd);
+        const float uMax = std::max(uStart, uEnd);
+
+        const float vMin = std::min(vStart, vEnd);
+        const float vMax = std::max(vStart, vEnd);
+
+        const bool clamp = (uMin < 0.0f || uMax >= width || vMin < 0.0f || vMax >= height);
+
+        if (tailLength >= 8) {
+
+            if (clamp) {
+                drawBlock8<depthTest, masked, true, simd>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
             }
             else {
-                drawBlock<depthTest, false, false>(blockLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, duDx, dvDx, izStep, width, height);
-            } 
+                drawBlock8<depthTest, masked, false, simd>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
+            }
+
+            uStart += (uStep * 8);
+            vStart += (vStep * 8);
+            izStart += (izStep * 8);
+
+            tailLength -= 8;
         }
 
-        x += blockLength;
+        if (tailLength > 0) {
+            
+            if (clamp) {
+                drawBlock<depthTest, masked, true>(tailLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
+            }
+            else {
+                drawBlock<depthTest, masked, false>(tailLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
+            }
 
-        uStart = uEnd;
-        vStart = vEnd;
-
-        uzStart = uzEnd;
-        vzStart = vzEnd;
-        izStart = izEnd;
+        }
     }
 }
 
@@ -256,6 +284,140 @@ inline void Rasterizer::drawBlock(int blockLength, uint32_t*& fbPtr, float*& zbP
     }
 }
 
+template<bool depthTest, bool masked, bool clamp, bool simd>
+inline void Rasterizer::drawBlock16(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height)
+{
+    drawBlock8<depthTest, masked, clamp, simd>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
+
+    uStart += (uStep * 8);
+    vStart += (vStep * 8);
+    izStart += (izStep * 8);
+
+    drawBlock8<depthTest, masked, clamp, simd>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height);
+}
+
+template<bool depthTest, bool masked, bool clamp, bool simd>
+inline void Rasterizer::drawBlock8(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height)
+{
+    if constexpr (simd) {
+
+        __m256 steps = _mm256_setr_ps(0, 1, 2, 3, 4, 5, 6, 7);
+
+        // iz = izStart + izStep * [0, 1, 2, 3, 4, 5, 6 , 7]
+        __m256 iz = _mm256_fmadd_ps(_mm256_set1_ps(izStep), steps, _mm256_set1_ps(izStart));
+
+        __m256i writeMask = _mm256_set1_epi32(0xFFFFFFFF);
+
+        if constexpr (depthTest) {
+
+            __m256 oldZ = _mm256_loadu_ps(zbPtr);
+            writeMask = _mm256_castps_si256(_mm256_cmp_ps(oldZ, iz, _CMP_LT_OQ));
+
+            if (_mm256_testz_si256(writeMask, writeMask)) {
+                fbPtr += 8;
+                zbPtr += 8;
+                return;
+            }
+        }
+
+        // u = uStart + uStep * [0, 1, 2, 3, 4, 5, 6 , 7]
+        __m256 u = _mm256_fmadd_ps(_mm256_set1_ps(uStep), steps, _mm256_set1_ps(uStart));
+
+        // v = vStart + vStep * [0, 1, 2, 3, 4, 5, 6 , 7]
+        __m256 v = _mm256_fmadd_ps(_mm256_set1_ps(vStep), steps, _mm256_set1_ps(vStart));
+
+        if constexpr (clamp) {
+
+            // u = max(u, 0)
+            u = _mm256_max_ps(u, _mm256_setzero_ps());
+
+            // u = min(u, width - 1)
+            u = _mm256_min_ps(u, _mm256_set1_ps(width - 1));
+
+            // v = max(v, 0)
+            v = _mm256_max_ps(v, _mm256_setzero_ps());
+
+            // v = min(v, height - 1)
+            v = _mm256_min_ps(v, _mm256_set1_ps(height - 1));
+        }
+
+        // s = int(u)
+        __m256i s = _mm256_cvttps_epi32(u);
+
+        // t = int(v)
+        __m256i t = _mm256_cvttps_epi32(v);
+
+        // s + t * width
+        __m256i indices = _mm256_add_epi32(s, _mm256_mullo_epi32(t, _mm256_set1_epi32(width)));
+
+        __m256i colors;
+        
+        if constexpr (depthTest) {
+            colors = _mm256_mask_i32gather_epi32(_mm256_setzero_si256(), (const int*)pixPtr, indices, writeMask, 4);
+        }
+        else {
+            colors = _mm256_i32gather_epi32((const int*)pixPtr, indices, 4);
+        }
+        
+        if constexpr (masked)
+        {
+            __m256i alpha = _mm256_and_si256(colors, _mm256_set1_epi32(0xFF));
+            __m256i alphaMask = _mm256_cmpgt_epi32(alpha, _mm256_setzero_si256());
+
+            writeMask = _mm256_and_si256(writeMask, alphaMask);
+        }
+
+        if constexpr (!depthTest && !masked) {
+            _mm256_storeu_si256((__m256i*)fbPtr, colors);
+            _mm256_storeu_ps(zbPtr, iz);
+        }
+        else {
+            _mm256_maskstore_epi32((int*)fbPtr, writeMask, colors);
+            _mm256_maskstore_ps(zbPtr, writeMask, iz);
+        }
+
+        fbPtr += 8;
+        zbPtr += 8;
+
+    }
+    else {
+
+        float u = uStart;
+        float v = vStart;
+        float iz = izStart;
+
+        for (int i = 0; i < 8; i++) {
+
+            if (!depthTest || *zbPtr < iz) {
+
+                int s = static_cast<int>(u);
+                int t = static_cast<int>(v);
+
+                if constexpr (clamp) {
+                    s = std::clamp(s, 0, width - 1);
+                    t = std::clamp(t, 0, height - 1);
+                }
+
+                const uint32_t c = pixPtr[t * width + s];
+
+                if (!masked || (c & 0xFF) != 0) {
+                    *fbPtr = c;
+                    *zbPtr = iz;
+                }
+            }
+
+            u += uStep;
+            v += vStep;
+            iz += izStep;
+
+            fbPtr++;
+            zbPtr++;
+        }
+
+    }
+}
+
+template<bool simd>
 inline void Rasterizer::drawTranslucentSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel)
 {
     float scale = mipScales[mipLevel];
@@ -288,9 +450,7 @@ inline void Rasterizer::drawTranslucentSpan(const Span& span, const CachedSurfac
         x1 = 0;
     }
 
-    if (x2 > screenWidth) {
-        x2 = screenWidth - 1;
-    }
+    x2 = std::min(x2, (int)screenWidth);
 
     int x = x1;
 
@@ -587,7 +747,7 @@ template int Rasterizer::drawPolygon<true, true>(const Poly2D& poly, const Cache
 * Определяем и отрисовываем диапазон до окончания ближ. ребра
 * и обновляем его. Повторяем до достижении нижней вершины. 
 */
-template<bool depthTest, bool translucent>
+template<bool depthTest, bool alphaTest>
 int Rasterizer::drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel)
 {
     const auto& verts = poly.verts;
@@ -675,7 +835,7 @@ int Rasterizer::drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8
                 .surf = surf,
                 .y = y,
                 .mipLevel = mipLevel,
-                .translucent = translucent,
+                .alphaTest = alphaTest,
                 .depthTest = depthTest
             };
 
@@ -736,25 +896,41 @@ Color Rasterizer::darken(const Color& color)
     return c;
 }
 
+template size_t Rasterizer::rasterize<false>();
+template size_t Rasterizer::rasterize<true>();
+
+template <bool simd>
 size_t Rasterizer::rasterize()
 {
     size_t spanCount = 0;
 
     for (int regionIdx = 0; regionIdx < regionCount; regionIdx++) {
+        spanCount += regions[regionIdx].size();
+    }
+
+    for (int regionIdx = 0; regionIdx < regionCount; regionIdx++) {
 
         pool.submit([this, &spanCount, regionIdx]()
         {
-                spanCount += regions[regionIdx].size();
-
                 for (const SpanCommand& cmd : regions[regionIdx]) {
-                    if (cmd.translucent) {
-                        drawTranslucentSpan(cmd.span, cmd.surf, cmd.mipLevel);
+                    if (cmd.alphaTest) {
+                        drawTranslucentSpan<simd>(cmd.span, cmd.surf, cmd.mipLevel);
                     }
                     else if (cmd.depthTest) {
-                        drawSpan<true>(cmd.span, cmd.surf, cmd.mipLevel);
+                        if (cmd.surf.masked) {
+                            drawSpan<true, true, simd>(cmd.span, cmd.surf, cmd.mipLevel);
+                        }
+                        else {
+                            drawSpan<true, false, simd>(cmd.span, cmd.surf, cmd.mipLevel);
+                        }
                     }
                     else {
-                        drawSpan<false>(cmd.span, cmd.surf, cmd.mipLevel);
+                        if (cmd.surf.masked) {
+                            drawSpan<false, true, simd>(cmd.span, cmd.surf, cmd.mipLevel);
+                        }
+                        else {
+                            drawSpan<false, false, simd>(cmd.span, cmd.surf, cmd.mipLevel);
+                        }
                     }
                 }
         });

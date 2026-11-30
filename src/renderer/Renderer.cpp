@@ -192,7 +192,7 @@ void Renderer::drawEntities(const RenderEntityList& ents, const Camera& cam, con
     }
 }
 
-RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts)
+RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, bool simd)
 {
     static const BoolList* pvsRow = nullptr;
 
@@ -220,7 +220,13 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts)
         drawEntities(translucentEntities, cam, *pvsRow, stat);
     }
 
-    stat.spanCount = rasterizer.rasterize();
+    if (simd) {
+        stat.spanCount = rasterizer.rasterize<true>();
+    }
+    else {
+        stat.spanCount = rasterizer.rasterize<false>();
+    }
+    
 
     return stat;
 }

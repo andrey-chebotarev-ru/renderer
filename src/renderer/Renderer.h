@@ -33,7 +33,7 @@ public:
 	void drawFaces(const FaceList& faces, const Camera& cam, bool fill, RenderStat& stat);
 	void drawEntities(const RenderEntityList& ents, const Camera& cam, const BoolList& pvsRow, RenderStat& stat);
 
-	RenderStat drawScene(const Camera& cam, const RenderOptions& opts);
+	RenderStat drawScene(const Camera& cam, const RenderOptions& opts, bool simd);
 
 	void drawPortals(const Camera& cam, RenderStat& stat);
 	void drawPortalLabels(const Camera& cam);
