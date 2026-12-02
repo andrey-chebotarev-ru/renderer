@@ -37,6 +37,7 @@ void Camera::pitch(float deg)
     rotation.x += Math::degToRad(deg);
     rotation.x = std::clamp(rotation.x, min, max);
 
+    updateSinCos();
     updateFrustrum();
 }
 
@@ -44,6 +45,7 @@ void Camera::yaw(float deg)
 {
     rotation.y += Math::degToRad(deg);
 
+    updateSinCos();
     updateFrustrum();
 }
 
@@ -51,13 +53,24 @@ void Camera::roll(float deg)
 {
     rotation.z += Math::degToRad(deg);
 
+    updateSinCos();
     updateFrustrum();
+}
+
+void Camera::updateSinCos()
+{
+    pitchSin = sinf(-rotation.x);
+    pitchCos = cosf(-rotation.x);
+
+    yawSin = sinf(-rotation.y);
+    yawCos = cosf(-rotation.y);
+    
+    rollSin = sinf(-rotation.z);
+    rollCos = cosf(-rotation.z);
 }
 
 void Camera::updateFrustrum()
 {
-    frustrum.clear();
-
     float fovSin = sinf(Math::degToRad(fov * 0.5f));
     float fovCos = cosf(Math::degToRad(fov * 0.5f));
 
@@ -75,18 +88,19 @@ void Camera::updateFrustrum()
     Vec3 nearPoint = position + forward * nearPlaneDistance;
     Vec3 farPoint = position + forward * farPlaneDistance;
 
-    frustrum.push_back(Plane(leftNormal, Vec3::dot(leftNormal, position)));
-    frustrum.push_back(Plane(rightNormal, Vec3::dot(rightNormal, position)));
-    frustrum.push_back(Plane(topNormal, Vec3::dot(topNormal, position)));
-    frustrum.push_back(Plane(bottomNormal, Vec3::dot(bottomNormal, position)));
-    frustrum.push_back(Plane(nearNormal, Vec3::dot(nearNormal, nearPoint)));
-    frustrum.push_back(Plane(farNormal, Vec3::dot(farNormal, farPoint)));
+    frustrum[0] = Plane(nearNormal, Vec3::dot(nearNormal, nearPoint));
+    frustrum[1] = Plane(farNormal, Vec3::dot(farNormal, farPoint));
+    frustrum[2] = Plane(leftNormal, Vec3::dot(leftNormal, position));
+    frustrum[3] = Plane(rightNormal, Vec3::dot(rightNormal, position));
+    frustrum[4] = Plane(topNormal, Vec3::dot(topNormal, position));
+    frustrum[5] = Plane(bottomNormal, Vec3::dot(bottomNormal, position));
 }
 
 bool Camera::aabbInFrustrum(const Bounds::AABB3& aabb) const
 {
-    for (const auto& plane : frustrum) {
+    for (int i = 0; i < 6; i++) {
 
+        const Plane& plane = frustrum[i];
         Vec3 p;
 
         p.x = plane.normal.x >= 0 ? aabb.max.x : aabb.min.x;

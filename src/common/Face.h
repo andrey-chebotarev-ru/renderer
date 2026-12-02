@@ -54,3 +54,4 @@ struct Face
 };
 
 using FaceList = std::vector<Face>;
+using FacePtrList = std::vector<const Face*>;

@@ -18,14 +18,15 @@ public:
     int32_t heights[4];
     Color* pixels[4];
     bool masked;
-    uint32_t alpha = 255;
+    bool translucent = false;
+    uint8_t alpha = 255;
 };
 
 class SurfaceCache
 {
 public:
     
-    size_t cache(const Face& face, const Texture& tex, float amt);
+    size_t cache(const Face& face, const Texture& tex, uint16_t alpha);
     const CachedSurface& get(size_t idx) const;
 
     ~SurfaceCache();

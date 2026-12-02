@@ -30,7 +30,7 @@ public:
 
 	bool checkEntityVisibility(const RenderEntity& ent, const Camera& cam, const BoolList& pvsRow);
 
-	void drawFaces(const FaceList& faces, const Camera& cam, bool fill, RenderStat& stat);
+	void drawFaces(const FacePtrList& faces, const Camera& cam, bool fill, RenderStat& stat);
 	void drawEntities(const RenderEntityList& ents, const Camera& cam, const BoolList& pvsRow, RenderStat& stat);
 
 	RenderStat drawScene(const Camera& cam, const RenderOptions& opts, bool simd);
@@ -46,7 +46,7 @@ private:
 
 	RenderEntityList renderEntities;
 	RenderEntityList translucentEntities;
-	FaceList renderFaces;
+	FacePtrList renderFaces;
 
 	const TextureManager& textureManager;
 	SurfaceCache& surfaceCache;

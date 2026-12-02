@@ -27,7 +27,7 @@ Vec3 BaseRenderer::transformToView(const Vec3& vec, const Camera& cam) const
 {
     Vec3 out = vec - cam.position;
 
-    return Math::rotate(out, -cam.rotation);
+    return Math::rotate(out, cam.pitchSin, cam.pitchCos, cam.yawSin, cam.yawCos, cam.rollSin, cam.rollCos);
 }
 
 void BaseRenderer::transformToView(Triangle3& tri, const Camera& cam) const

@@ -87,7 +87,7 @@ IndicesList ResourceLoader::readIndices()
 {
     IndicesList indices;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     indices.reserve(count);
 
     for (int i = 0; i < count; i++) {
@@ -99,7 +99,7 @@ IndicesList ResourceLoader::readIndices()
 
 void ResourceLoader::writeString(const std::string& name)
 {
-    size_t length = name.length();
+    uint64_t length = name.length();
     const char* data = name.data();
 
     write(length);
@@ -111,7 +111,7 @@ void ResourceLoader::writeString(const std::string& name)
 
 std::string ResourceLoader::readString()
 {
-    size_t length = read<size_t>();
+    uint64_t length = read<uint64_t>();
 
     std::string result(length, '\0');
 
@@ -135,7 +135,7 @@ void ResourceLoader::writeTextureNames(const StringList& names)
 
 void ResourceLoader::readTextureNames(StringList& names)
 {
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     names.clear();
     names.reserve(count);
 
@@ -189,7 +189,7 @@ NodeList ResourceLoader::readNodes()
 {
     NodeList nodes;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     nodes.reserve(count);
 
     Debug::printf("\tNodes: {}", count);
@@ -236,7 +236,7 @@ LeafList ResourceLoader::readLeaves()
 {
     LeafList leaves;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     leaves.reserve(count);
 
     Debug::printf("Leaves: {}", count);
@@ -261,7 +261,7 @@ Poly3D ResourceLoader::readPoly()
 {
     Poly3D poly;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     
     for (int i = 0; i < count; i++) {
         poly.addVert(read<Vertex3D>());
@@ -284,7 +284,7 @@ Face ResourceLoader::readFace()
 
     face.type = read<FaceType>();
     face.poly = readPoly();
-    face.texIdx = read<size_t>();
+    face.texIdx = read<uint64_t>();
     face.debugColor = read<Color>();
 
     return face;
@@ -321,7 +321,7 @@ BSPFaceList ResourceLoader::readBSPFaces()
 {
     BSPFaceList bspFaces;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     bspFaces.reserve(count);
 
     for (int i = 0; i < count; i++) {
@@ -381,7 +381,7 @@ PortalList ResourceLoader::readPortals()
 {
     PortalList portals;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     portals.reserve(count);
 
     Debug::printf("Portals: {}", count);
@@ -409,14 +409,14 @@ void ResourceLoader::writePVSTable(const PVSTable& pvsTable)
 
 void ResourceLoader::readPVSTable(PVSTable& pvsTable)
 {
-    size_t rowCount = read<size_t>();
+    uint64_t rowCount = read<uint64_t>();
 
     pvsTable.clear();
     pvsTable.reserve(rowCount);
 
     for (int j = 0; j < rowCount; j++) {
 
-        size_t cellCount = read<size_t>();
+        uint64_t cellCount = read<uint64_t>();
 
         BoolList pvsRow;
         pvsRow.reserve(cellCount);
@@ -441,7 +441,7 @@ void ResourceLoader::writeEntityProperties(const EntityProperties& props)
 
 void ResourceLoader::readEntityProperties(EntityProperties& props)
 {
-    size_t propCount = read<size_t>();
+    uint64_t propCount = read<uint64_t>();
 
     props.clear();
     props.reserve(propCount);
@@ -471,7 +471,7 @@ void ResourceLoader::writeEntities(const EntityList& entities)
 
 void ResourceLoader::readEntities(EntityList& entities)
 {
-    size_t entityCount = read<size_t>();
+    uint64_t entityCount = read<uint64_t>();
 
     Debug::printf("Entities: {}", entityCount);
 
@@ -483,7 +483,7 @@ void ResourceLoader::readEntities(EntityList& entities)
 
         readEntityProperties(entity.properties);
 
-        size_t faceCount = read<size_t>();
+        uint64_t faceCount = read<uint64_t>();
 
         entity.faces.clear();
         entity.faces.reserve(faceCount);
@@ -511,7 +511,7 @@ Vec3List ResourceLoader::readPlayerStart()
 {
     Vec3List playerStart;
 
-    size_t count = read<size_t>();
+    uint64_t count = read<uint64_t>();
     playerStart.reserve(count);
 
     Debug::printf("Start positions: {}", count);

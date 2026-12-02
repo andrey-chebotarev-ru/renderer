@@ -10,6 +10,7 @@ public:
 
     Camera(float fov, float nearPlaneDistance, float farPlaneDistance)
         : fov(fov), nearPlaneDistance(nearPlaneDistance), farPlaneDistance(farPlaneDistance) {
+        updateSinCos();
     }
 
     void move(const Vec3& dist);
@@ -26,6 +27,8 @@ public:
     void roll(float deg);
     float roll();
 
+    void updateSinCos();
+
     void updateFrustrum();
     bool aabbInFrustrum(const Bounds::AABB3& aabb) const;
 
@@ -36,5 +39,12 @@ public:
     Vec3 position;
     Vec3 rotation;
 
-    PlaneList frustrum;
+    float pitchSin;
+    float pitchCos;
+    float yawSin;
+    float yawCos;
+    float rollSin;
+    float rollCos;
+
+    Plane frustrum[6];
 };

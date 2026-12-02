@@ -9,8 +9,8 @@
 
 #include "ViewportClipper.h"
 
-constexpr size_t regionCount = 32;
-constexpr size_t threadCount = 8;
+constexpr size_t regionCount = 16;
+constexpr size_t threadCount = 4;
 
 struct Span
 {
@@ -42,7 +42,7 @@ public:
     float vzStep;
     float izStep;
 
-    inline void step()
+    __forceinline void step()
     {
         x += xStep;
         uz += uzStep;
@@ -79,13 +79,13 @@ public:
     template<bool depthTest>
     bool drawColoredTriangle(Triangle2 tri, const Color& fillColor);
 
-    template<bool depthTest, bool alphaTest>
-    inline int drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
+    template<bool depthTest, bool masked, bool translucent>
+    __forceinline int drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
     
     template<bool depthTest>
     int drawColoredPolygon(const Poly2D& poly, const Color& fillColor);
 
-    static inline uint32_t blend(uint32_t src, uint32_t dst, uint32_t alpha);
+    static __forceinline uint32_t blend(uint32_t src, uint32_t dst, uint32_t alpha);
     Color darken(const Color& color);
 
     void setPixel(uint32_t x, uint32_t y, const Color& color);
@@ -98,14 +98,15 @@ private:
     struct SpanCommand
     {
         Span span;
-        const CachedSurface& surf;
-        int y;
-        int mipLevel;
-        bool alphaTest;
-        bool depthTest;
+        const CachedSurface* surfPtr;
+        uint8_t mipLevel;
     };
 
-    std::vector<SpanCommand> regions[regionCount];
+    std::vector<SpanCommand> worldRegions[regionCount];
+    std::vector<SpanCommand> opaqueRegions[regionCount];
+    std::vector<SpanCommand> maskedRegions[regionCount];
+    std::vector<SpanCommand> translucentRegions[regionCount];
+
     ThreadPool pool = ThreadPool(threadCount);
 
     // TODO: framebuffer struct
@@ -119,30 +120,48 @@ private:
     
     Debug debug;
 
-    EdgeStep2D makeEdge(const Vertex2D& a, const Vertex2D& b);
-    Span makeSpan(int y, const EdgeStep2D& a, const EdgeStep2D& b);
+    __forceinline EdgeStep2D makeEdge(const Vertex2D& a, const Vertex2D& b);
+    __forceinline bool makeSpan(Span& span, int y, const EdgeStep2D& a, const EdgeStep2D& b);
     void sortTriangle(Triangle2& triangle);
-    
+   
+
+    /*
+    * Непрозрачные/masked поверхности
+    */
+
     template<bool depthTest, bool masked, bool simd>
-    inline void drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
+    __forceinline void drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
     
-
     template<bool depthTest, bool masked, bool clamp>
-    inline void drawBlock(int blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+    __forceinline void drawBlock(uint16_t blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height);
 
     template<bool depthTest, bool masked, bool clamp, bool simd>
-    inline void drawBlock16(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+    __forceinline void drawBlock16(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height);
 
     template<bool depthTest, bool masked, bool clamp, bool simd>
-    inline void drawBlock8(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+    __forceinline void drawBlock8(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height);
+
+    /*
+    * Полупрозрачные поверхности
+    */
 
     template<bool simd>
-    inline void drawTranslucentSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
+    __forceinline void drawTranslucentSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
+
+    template<bool clamp>
+    __forceinline void drawTranslucentBlock(uint16_t blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
 
     template<bool clamp, bool simd>
-    inline void drawTranslutedBlock(int blockLength, uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, int width, int height);
+    __forceinline void drawTranslucentBlock16(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+
+    template<bool clamp, bool simd>
+    __forceinline void drawTranslucentBlock8(uint32_t*& fbPtr, float*& zbPtr, uint32_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+
+    /*
+    * Одноцветные поверхности/debug-вывод
+    */
 
     template<bool depthTest>
-    inline void drawColoredSpan(const Span& span, const Color& fillColor);
+    __forceinline void drawColoredSpan(const Span& span, const Color& fillColor);
 
 };

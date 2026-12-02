@@ -89,6 +89,8 @@ void Renderer::prepare(const Map& inMap, const IndicesList& remap)
             
         }
     }
+
+    renderFaces.reserve(map.tree.getFaceCount());
 }
 
 bool Renderer::checkEntityVisibility(const RenderEntity& ent, const Camera& cam, const BoolList& pvsRow)
@@ -104,23 +106,23 @@ bool Renderer::checkEntityVisibility(const RenderEntity& ent, const Camera& cam,
     return false;
 }
 
-void Renderer::drawFaces(const FaceList& faces, const Camera& cam, bool fill, RenderStat& stat)
+void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill, RenderStat& stat)
 {
     for (const auto& face : faces) {
 
-        if (face.type == FaceType::Bounds) {
+        if (face->type == FaceType::Bounds) {
             continue;
         }
 
         uint8_t mipLevel = 0;
 
-        if (face.type == FaceType::Debug)
+        if (face->type == FaceType::Debug)
         {
-            Color fillColor = face.debugColor;
+            Color fillColor = face->debugColor;
 
             Poly2D renderPoly;
 
-            if (!prepareForRendering(renderPoly, face.poly, cam, mipLevel, false)) {
+            if (!prepareForRendering(renderPoly, face->poly, cam, mipLevel, false)) {
                 continue;
             }
 
@@ -130,13 +132,13 @@ void Renderer::drawFaces(const FaceList& faces, const Camera& cam, bool fill, Re
         }
         else
         {
-            const CachedSurface& surf = surfaceCache.get(face.surfIdx);
-            Color fillColor = face.debugColor;
+            const CachedSurface& surf = surfaceCache.get(face->surfIdx);
+            Color fillColor = face->debugColor;
 
-            bool notWater = (face.type != FaceType::Liquid);
+            bool notWater = (face->type != FaceType::Liquid);
 
             Poly2D renderPoly;
-            if (!prepareForRendering(renderPoly, face.poly, cam, mipLevel, notWater)) {
+            if (!prepareForRendering(renderPoly, face->poly, cam, mipLevel, notWater)) {
                 continue;
             }
 
@@ -146,12 +148,7 @@ void Renderer::drawFaces(const FaceList& faces, const Camera& cam, bool fill, Re
                 drawWireframe(renderPoly, Color(0, 0, 0));
             }
             else {
-                if (surf.alpha == 1.0f) {
-                    stat.polyCount += rasterizer.drawPolygon<false, false>(renderPoly, surf, mipLevel);
-                }
-                else {
-                    stat.polyCount += rasterizer.drawPolygon<false, true>(renderPoly, surf, mipLevel);
-                }
+                stat.polyCount += rasterizer.drawPolygon<false, false, false>(renderPoly, surf, mipLevel);
             }
         }
 
@@ -180,11 +177,14 @@ void Renderer::drawEntities(const RenderEntityList& ents, const Camera& cam, con
 
             // Drawing
 
-            if (surf.alpha == 255) {
-                stat.polyCount += rasterizer.drawPolygon<true, false>(renderPoly, surf, mipLevel);
+            if (surf.translucent) {
+                stat.polyCount += rasterizer.drawPolygon<true, false, true>(renderPoly, surf, mipLevel);
+            }
+            else if (surf.masked) {
+                stat.polyCount += rasterizer.drawPolygon<true, true, false>(renderPoly, surf, mipLevel);
             }
             else {
-                stat.polyCount += rasterizer.drawPolygon<true, true>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<true, false, false>(renderPoly, surf, mipLevel);
             }
             
             stat.entCount++;
@@ -243,7 +243,7 @@ void Renderer::drawPortals(const Camera& cam, RenderStat& stat)
         faces.push_back(Face(portal.poly, -1, FaceType::Debug, Color::getDebugColor(currentLeafIdx + portal.frontLeafIdx)));
     }
 
-    drawFaces(faces, cam, true, stat);
+   // drawFaces(faces, cam, true, stat);
 }
 
 void Renderer::drawPortalLabels(const Camera& cam)

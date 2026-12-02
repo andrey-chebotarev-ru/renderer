@@ -548,7 +548,7 @@ namespace BSP
 			return leakDetected;
 		}
 
-		void traverse(const Tree& tree, int nodeIndex, const Camera& cam, FaceList& renderFaces, const BoolList& pvsTableRow, bool usePvs)
+		void traverse(const Tree& tree, int nodeIndex, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool usePvs)
 		{
 			if (nodeIndex == -1) {
 				return;
@@ -566,11 +566,11 @@ namespace BSP
 
 				if (!usePvs || pvsTableRow[node.leafIdx]) {
 					for (int faceIdx : leaf.faceIdxs) {
-						BSPFace bspFace = tree.faces[faceIdx];
+						const BSPFace& bspFace = tree.faces[faceIdx];
 
-						bspFace.face.debugColor = Color::getDebugColor(bspFace.leafIdx);
+						//bspFace.face.debugColor = Color::getDebugColor(bspFace.leafIdx);
 
-						renderFaces.push_back(bspFace.face);
+						renderFaces.push_back(&bspFace.face);
 					}
 				}
 			}
@@ -755,7 +755,7 @@ namespace BSP
 	}
 
 
-	void render(const Tree& tree, const Camera& cam, FaceList& renderFaces, const BoolList& pvsTableRow)
+	void render(const Tree& tree, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow)
 	{
 		renderFaces.clear();
 

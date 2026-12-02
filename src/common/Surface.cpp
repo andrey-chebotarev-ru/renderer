@@ -1,6 +1,6 @@
 #include "Surface.h"
 
-size_t SurfaceCache::cache(const Face& face, const Texture& tex, float amt)
+size_t SurfaceCache::cache(const Face& face, const Texture& tex, uint16_t alpha)
 {
     constexpr int BLOCK = 16;
     float minU = face.poly.verts[0].uv.x;
@@ -53,7 +53,14 @@ size_t SurfaceCache::cache(const Face& face, const Texture& tex, float amt)
     surf.startV = startV;
 
     surf.masked = tex.masked;
-    surf.alpha = amt;
+    surf.alpha = alpha;
+
+    if (alpha != 255) {
+        surf.translucent = true;
+        surf.alpha = alpha + (alpha >> 7);
+    } else {
+        surf.translucent = false;
+    }
 
     for (int mipLevel = 0; mipLevel < 4; mipLevel++) {
         surf.widths[mipLevel] = cacheWidth >> mipLevel;
