@@ -27,8 +27,8 @@
 #include "renderer/RenderEntity.h"
 
 
-constexpr size_t viewportWidth = 1600;
-constexpr size_t viewportHeight = 900;
+constexpr size_t viewportWidth = 1280;
+constexpr size_t viewportHeight = 800;
 
 static int windowWidth = 0, windowHeight = 0;
 
@@ -66,6 +66,9 @@ static MapBuilder mapBuilder;
 static bool fullscreen = true;
 
 const double targetFrameTime = 1000.0 / 100.0;
+
+static std::string rendererName = "";
+static std::string videoDriver = "";
 
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
@@ -136,6 +139,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
     windowWidth = viewportWidth;
     windowHeight = viewportHeight;
 
+    //SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
 
     if (!SDL_CreateWindowAndRenderer("Game", windowWidth, windowHeight, SDL_WINDOW_RESIZABLE, &window, &sdlRenderer)) {
         SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
@@ -145,7 +149,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 
 
 
-    sdlFramebufferTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STREAMING, viewportWidth, viewportHeight);
+    sdlFramebufferTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, viewportWidth, viewportHeight);
     if (!sdlFramebufferTexture) {
         SDL_Log("Couldn't create streaming texture: %s", SDL_GetError());
         return SDL_APP_FAILURE;
@@ -161,6 +165,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
     SDL_SetWindowRelativeMouseMode(window, true);
     SDL_RaiseWindow(window);
 
+    rendererName.assign(SDL_GetRendererName(sdlRenderer), 256);
+    videoDriver.assign(SDL_GetCurrentVideoDriver(), 256);
 
     return SDL_APP_CONTINUE;  /* carry on with the program! */
 }
@@ -308,7 +314,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     }
   
     RenderStat renderStat;
-    uint32_t* pixels = nullptr;
+    uint8_t* pixels = nullptr;
     if (SDL_LockTexture(sdlFramebufferTexture, NULL, (void**)&pixels, &pitch))
     {
 
@@ -316,14 +322,19 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
         renderStat = gameRenderer.drawScene(camera, renderOpts, simd);
 
-        const uint32_t* frameBuffer = gameRenderer.getFrameBuffer();
-
-        if (pitch == viewportWidth * 4) {
-            std::memcpy(pixels, frameBuffer, viewportWidth * viewportHeight * 4);
+        const int rowSize = viewportWidth * sizeof(uint16_t);
+        
+        uint8_t* dst = static_cast<uint8_t*>(pixels);
+        const uint8_t* src = reinterpret_cast<const uint8_t*>(gameRenderer.getFrameBuffer());
+        
+        if (pitch == rowSize) {
+            std::memcpy(dst, src, rowSize * viewportHeight);
         }
         else {
             for (int y = 0; y < viewportHeight; y++) {
-                std::memcpy(pixels + y * pitch, frameBuffer + y * viewportWidth * 4, viewportWidth * 4);
+                std::memcpy(dst, src, rowSize);
+                dst += pitch;
+                src += rowSize;
             }
         }
         
@@ -357,6 +368,8 @@ SDL_AppResult SDL_AppIterate(void* appstate)
         type = "Solid";
     }
     
+    
+
     SDL_SetRenderDrawColor(sdlRenderer, 255, 0, 0, SDL_ALPHA_OPAQUE);
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 10, "FPS: %.2f", fps);
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount);
@@ -367,6 +380,8 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] SIMD: %s", simd ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "Renderer: %s", rendererName.c_str());
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Video driver: %s", videoDriver.c_str());
 
     SDL_RenderPresent(sdlRenderer);  /* put it all on the screen! */
 

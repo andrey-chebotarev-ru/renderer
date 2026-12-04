@@ -66,7 +66,7 @@ void Renderer::prepare(const Map& inMap, const IndicesList& remap)
                 if (renderamtVal != 255) {
 
                     translucent = true;
-                    renderEntity.alpha = renderamtVal;
+                    renderEntity.alpha = ((renderamtVal + 4) >> 3);
                 }
             }
 

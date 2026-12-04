@@ -165,6 +165,10 @@ uint32_t WadLoader::loadTexture(std::ifstream& file, const WadLump& lump, uint64
 				pixels[p].a = 0;
 			}
 		}
+
+		if (masked) {
+			Debug::printf("R: {} G: {} B: {}", palette[255].r, palette[255].g, palette[255].b);
+		}
 	}
 
 	Color* pointer[4];

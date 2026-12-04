@@ -4,7 +4,7 @@
 
 #include "common/Geometry.h"
 
-const uint32_t* BaseRenderer::getFrameBuffer() const
+const uint16_t* BaseRenderer::getFrameBuffer() const
 {
     return rasterizer.getFrameBuffer();
 }

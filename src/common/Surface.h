@@ -16,7 +16,7 @@ public:
     int32_t startV;
     int32_t widths[4];
     int32_t heights[4];
-    Color* pixels[4];
+    uint16_t* pixels[4];
     bool masked;
     bool translucent = false;
     uint8_t alpha = 255;
@@ -25,13 +25,17 @@ public:
 class SurfaceCache
 {
 public:
-    
     size_t cache(const Face& face, const Texture& tex, uint16_t alpha);
     const CachedSurface& get(size_t idx) const;
 
     ~SurfaceCache();
 
 private:
-    std::vector<Color*> pointers;
+    inline uint16_t toRGB565(const Color& c);
+    inline uint16_t toRGB565(uint32_t rgba);
+
+    std::vector<uint16_t*> pointers;
     std::vector<CachedSurface> surfaces;
+
+    
 };
