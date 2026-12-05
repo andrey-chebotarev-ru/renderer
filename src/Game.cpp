@@ -27,8 +27,8 @@
 #include "renderer/RenderEntity.h"
 
 
-constexpr size_t viewportWidth = 1280;
-constexpr size_t viewportHeight = 800;
+constexpr size_t viewportWidth = 1600;
+constexpr size_t viewportHeight = 900;
 
 static int windowWidth = 0, windowHeight = 0;
 

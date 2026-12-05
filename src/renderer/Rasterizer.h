@@ -10,8 +10,8 @@
 #include "ViewportClipper.h"
 
 constexpr size_t maxSpans = 200000;
-constexpr size_t regionCount = 16;
-constexpr size_t threadCount = 4;
+constexpr size_t regionCount = 1;
+constexpr size_t threadCount = 1;
 
 enum class RasterMode
 {
@@ -33,9 +33,9 @@ struct Span
     int y;
     int x1, x2;
 
-    float uz1, uz2;
-    float vz1, vz2;
-    float iz1, iz2;
+    float uzStart;
+    float vzStart;
+    float izStart;
 
     float uzStep;
     float vzStep;

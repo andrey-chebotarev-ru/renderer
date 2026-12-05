@@ -96,13 +96,9 @@ __forceinline bool Rasterizer::makeSpan(Span& span, int y, const EdgeStep2D& a, 
     span.vzStep = (right->vz - left->vz) * invDx;
     span.izStep = (right->iz - left->iz) * invDx;
 
-    span.uz1 = left->uz + prestep * span.uzStep;
-    span.vz1 = left->vz + prestep * span.vzStep;
-    span.iz1 = left->iz + prestep * span.izStep;
-
-    span.uz2 = right->uz;
-    span.vz2 = right->vz;
-    span.iz2 = right->iz;
+    span.uzStart = left->uz + prestep * span.uzStep;
+    span.vzStart = left->vz + prestep * span.vzStep;
+    span.izStart = left->iz + prestep * span.izStep;
 
     return true;
 }
@@ -135,9 +131,9 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
         return;
     }
 
-    float uzStart = span.uz1;
-    float vzStart = span.vz1;
-    float izStart = span.iz1;
+    float uzStart = span.uzStart;
+    float vzStart = span.vzStart;
+    float izStart = span.izStart;
 
     if (span.x1 < 0)
     {
@@ -185,13 +181,12 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
             const float uStep = (uEnd - uStart) * invTable[15];
             const float vStep = (vEnd - vStart) * invTable[15];
 
-            const float uMin = std::min(uStart, uEnd);
-            const float uMax = std::max(uStart, uEnd);
-
-            const float vMin = std::min(vStart, vEnd);
-            const float vMax = std::max(vStart, vEnd);
-
-            const bool clamp = (uMin < 0.0f || uMax >= width || vMin < 0.0f || vMax >= height);
+            const bool clamp = (
+                uStart < 0.0f   ||  uStart >= width     ||
+                uEnd < 0.0f     ||  uEnd >= width       ||
+                vStart < 0.0f   ||  vStart >= height    ||
+                vEnd < 0.0f     ||  vEnd >= height
+            );
 
             if (clamp) {
                 if constexpr (iset == InstructionSet::Scalar) {
@@ -202,7 +197,7 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
                 }
                 else{
                     AVX2::drawBlock16<mode, true>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                } 
+                }
             }
             else {
                 if constexpr (iset == InstructionSet::Scalar) {
@@ -239,13 +234,12 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
         const float uStep = (uEnd - uStart) * invTable[tailLength - 1];
         const float vStep = (vEnd - vStart) * invTable[tailLength - 1];
 
-        const float uMin = std::min(uStart, uEnd);
-        const float uMax = std::max(uStart, uEnd);
-
-        const float vMin = std::min(vStart, vEnd);
-        const float vMax = std::max(vStart, vEnd);
-
-        const bool clamp = (uMin < 0.0f || uMax >= width || vMin < 0.0f || vMax >= height);
+        const bool clamp = (
+            uStart < 0.0f || uStart >= width ||
+            uEnd < 0.0f || uEnd >= width ||
+            vStart < 0.0f || vStart >= height ||
+            vEnd < 0.0f || vEnd >= height
+        );
 
         if (tailLength >= 8) {
 
@@ -393,9 +387,11 @@ __forceinline void Rasterizer::AVX2::drawBlock8(uint16_t*& fbPtr, float*& zbPtr,
 
     __m256i writeMask = _mm256_set1_epi32(0xFFFFFFFF);
 
+    __m256 oldZ;
+
     if constexpr (depthTest) {
 
-        __m256 oldZ = _mm256_loadu_ps(zbPtr);
+        oldZ = _mm256_loadu_ps(zbPtr);
         writeMask = _mm256_castps_si256(_mm256_cmp_ps(oldZ, iz, _CMP_LT_OQ));
 
         if (_mm256_testz_si256(writeMask, writeMask)) {
@@ -460,15 +456,6 @@ __forceinline void Rasterizer::AVX2::drawBlock8(uint16_t*& fbPtr, float*& zbPtr,
     // Нужно отбросить старшую половину каждого элемента
     src = _mm256_and_si256(src, pixelMask);
 
-    if constexpr (masked)
-    {
-        __m256i transparentMask = _mm256_cmpeq_epi32(
-            src, _mm256_set1_epi32(0x001F)
-        );
-
-        writeMask = _mm256_andnot_si256(transparentMask, writeMask);
-    }
-
     if constexpr (mode == RasterMode::World) {
 
         // Упаковываем src 32 -> 16 бит
@@ -484,57 +471,69 @@ __forceinline void Rasterizer::AVX2::drawBlock8(uint16_t*& fbPtr, float*& zbPtr,
 
         _mm256_storeu_ps(zbPtr, iz);
 
-    }
-    else {
+        fbPtr += 8;
+        zbPtr += 8;
 
-        // Загрузка пикселей из framebuffer
-        __m128i dst16 = _mm_loadu_si128(
-            reinterpret_cast<const __m128i*>(fbPtr)
+        return;
+    }
+
+    __m128i dst16;
+
+    // Загрузка пикселей из framebuffer
+    if constexpr (depthTest || blendPix) {
+        dst16 = _mm_loadu_si128(reinterpret_cast<const __m128i*>(fbPtr));
+    }
+
+    if constexpr (masked)
+    {
+        __m256i transparentMask = _mm256_cmpeq_epi32(
+            src, _mm256_set1_epi32(0x001F)
         );
 
-        if constexpr (blendPix) {
-            __m256i dst = _mm256_cvtepu16_epi32(dst16);
-            src = blend(src, dst, alpha);
+        writeMask = _mm256_andnot_si256(transparentMask, writeMask);
+    }
+
+    if constexpr (blendPix) {
+
+        __m256i dst = _mm256_cvtepu16_epi32(dst16);
+
+        src = blend(src, dst, alpha);
+    }
+
+    // Упаковываем src 32 -> 16 бит
+    __m128i src16 = _mm_packus_epi32(
+        _mm256_castsi256_si128(src),
+        _mm256_extracti128_si256(src, 1)
+    );
+
+    if constexpr (depthTest) {
+
+        // Упаковываем writeMask 32 -> 16 бит
+        __m128i writeMask16 = _mm_packs_epi32(
+            _mm256_castsi256_si128(writeMask),
+            _mm256_extracti128_si256(writeMask, 1)
+        );
+
+        // Выборка из dst и src по маске writeMask
+        src16 = _mm_blendv_epi8(dst16, src16, writeMask16);      
+    }
+    
+    // Обновляем кадровый буфер
+    _mm_storeu_si128(
+        reinterpret_cast<__m128i*>(fbPtr),
+        src16
+    );
+
+    if constexpr (depthWrite) {
+
+        if constexpr (depthTest) {
+            // Делаем выборку из oldZ и iz по маске writeMask
+            iz = _mm256_blendv_ps(oldZ, iz, _mm256_castsi256_ps(writeMask));
         }
 
-        {
-            // Упаковываем src 32 -> 16 бит
-            __m128i src16 = _mm_packus_epi32(
-                _mm256_castsi256_si128(src),
-                _mm256_extracti128_si256(src, 1)
-            );
-
-            if constexpr (!depthTest && !masked) {
-
-                _mm_storeu_si128(
-                    reinterpret_cast<__m128i*>(fbPtr),
-                    src16
-                );
-
-                if (depthWrite) {
-                    _mm256_storeu_ps(zbPtr, iz);
-                }
-            }
-            else {
-
-                // Упаковываем writeMask 32 -> 16 бит
-                __m128i writeMask16 = _mm_packs_epi32(
-                    _mm256_castsi256_si128(writeMask),
-                    _mm256_extracti128_si256(writeMask, 1)
-                );
-
-                // Записываем результат выборки из dst и src по маске writeMask
-                _mm_storeu_si128(
-                    reinterpret_cast<__m128i*>(fbPtr),
-                    _mm_blendv_epi8(dst16, src16, writeMask16)
-                );
-
-                if constexpr (depthWrite) {
-                    _mm256_maskstore_ps(zbPtr, writeMask, iz);
-                }
-            }
-        }
-
+        // Обновляем буфер глубины
+        // iz больше не использовать!
+        _mm256_storeu_ps(zbPtr, iz);
     }
 
     fbPtr += 8;
@@ -696,6 +695,12 @@ __forceinline void Rasterizer::SSE41::drawBlock4(uint16_t*& fbPtr, float*& zbPtr
         return;
     }
 
+    __m128i dst16;
+
+    if constexpr (depthTest || blendPix) {
+        dst16 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(fbPtr));
+    }
+
     // Загрузка текселей src по вычисленным индексам
      __m128i src = _mm_setr_epi32(
         pixPtr[offsets[0]],
@@ -716,9 +721,7 @@ __forceinline void Rasterizer::SSE41::drawBlock4(uint16_t*& fbPtr, float*& zbPtr
     if constexpr (blendPix) {
 
         // Загрузка пикселей из framebuffer
-        __m128i dst = _mm_cvtepu16_epi32(
-            _mm_loadl_epi64(reinterpret_cast<const __m128i*>(fbPtr))
-        );
+        __m128i dst = _mm_cvtepu16_epi32(dst16);
 
         src = blend(src, dst, alpha);
     }
@@ -727,15 +730,12 @@ __forceinline void Rasterizer::SSE41::drawBlock4(uint16_t*& fbPtr, float*& zbPtr
 
     if constexpr (depthTest) {
 
-        __m128i mask16 = _mm_packs_epi32(writeMask, writeMask);
+        __m128i writeMask16 = _mm_packs_epi32(writeMask, writeMask);
 
-        __m128i dst16 = _mm_loadl_epi64(
-            reinterpret_cast<__m128i*>(fbPtr)
-        );
-
-        src16 = _mm_blendv_epi8(dst16, src16, mask16);
+        src16 = _mm_blendv_epi8(dst16, src16, writeMask16);
     }
 
+    // Обновляем кадровый буфер
     _mm_storel_epi64(
         reinterpret_cast<__m128i*>(fbPtr),
         src16
@@ -744,15 +744,12 @@ __forceinline void Rasterizer::SSE41::drawBlock4(uint16_t*& fbPtr, float*& zbPtr
     if constexpr (depthWrite) {
 
         if constexpr (depthTest) {
-            // Записываем результат выборки из dst и src по маске writeMask
-            _mm_storeu_ps(
-                zbPtr,
-                _mm_blendv_ps(oldZ, iz, _mm_castsi128_ps(writeMask))
-            );
+            // Делаем выборку из oldZ и iz по маске writeMask
+            // iz больше не использовать!
+            iz = _mm_blendv_ps(oldZ, iz, _mm_castsi128_ps(writeMask));
         }
-        else {
-            _mm_storeu_ps(zbPtr, iz);
-        }
+        
+        _mm_storeu_ps(zbPtr, iz);
     }
 
     fbPtr += 4;
@@ -815,11 +812,11 @@ __forceinline void Rasterizer::drawColoredSpan(const Span& span, const Color& fi
     int x1 = span.x1;
     int x2 = span.x2;
 
-    float iz = span.iz1;
+    float iz = span.izStart;
 
     if (x1 < 0)
     {
-        iz = span.iz1 - x1 * span.izStep;
+        iz = span.izStart - x1 * span.izStep;
 
         x1 = 0;
     }
