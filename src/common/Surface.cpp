@@ -39,7 +39,7 @@ size_t SurfaceCache::cache(const Face& face, const Texture& tex, uint16_t alpha)
         int ch = cacheHeight >> mipLevel;
         int tw = texWidth >> mipLevel;
         int th = texHeight >> mipLevel;
-        pixels[mipLevel] = reinterpret_cast<uint16_t*>(std::malloc(cw * ch * sizeof(uint16_t)));
+        pixels[mipLevel] = reinterpret_cast<uint16_t*>(std::malloc(cw * ch * sizeof(uint16_t) + sizeof(uint16_t)));
 
         for (int y = 0; y < ch; y++) {
             int v = (y + (startV >> mipLevel)) % th;

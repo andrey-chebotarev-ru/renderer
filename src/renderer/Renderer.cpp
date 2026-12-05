@@ -148,7 +148,7 @@ void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill,
                 drawWireframe(renderPoly, Color(0, 0, 0));
             }
             else {
-                stat.polyCount += rasterizer.drawPolygon<false, false, false>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::World, false>(renderPoly, surf, mipLevel);
             }
         }
 
@@ -178,13 +178,13 @@ void Renderer::drawEntities(const RenderEntityList& ents, const Camera& cam, con
             // Drawing
 
             if (surf.translucent) {
-                stat.polyCount += rasterizer.drawPolygon<true, false, true>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::Translucent, true>(renderPoly, surf, mipLevel);
             }
             else if (surf.masked) {
-                stat.polyCount += rasterizer.drawPolygon<true, true, false>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::Masked, false>(renderPoly, surf, mipLevel);
             }
             else {
-                stat.polyCount += rasterizer.drawPolygon<true, false, false>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::Opaque, false>(renderPoly, surf, mipLevel);
             }
             
             stat.entCount++;
@@ -192,7 +192,7 @@ void Renderer::drawEntities(const RenderEntityList& ents, const Camera& cam, con
     }
 }
 
-RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, bool simd)
+RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, InstructionSet iset)
 {
     static const BoolList* pvsRow = nullptr;
 
@@ -220,11 +220,14 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, boo
         drawEntities(translucentEntities, cam, *pvsRow, stat);
     }
 
-    if (simd) {
-        stat.spanCount = rasterizer.rasterize<true>();
+    if (iset == InstructionSet::Scalar) {
+        stat.spanCount = rasterizer.rasterize<InstructionSet::Scalar>();
+    }
+    else if (iset == InstructionSet::SSE41) {
+        stat.spanCount = rasterizer.rasterize<InstructionSet::SSE41>();
     }
     else {
-        stat.spanCount = rasterizer.rasterize<false>();
+        stat.spanCount = rasterizer.rasterize<InstructionSet::AVX2>();
     }
     
 

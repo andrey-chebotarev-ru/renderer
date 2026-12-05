@@ -58,7 +58,6 @@ static WadLoader wadLoader(textureManager);
 
 static bool limitFps = true;
 static RenderOptions renderOpts;
-static bool simd = false;
 
 
 static MapBuilder mapBuilder;
@@ -69,6 +68,10 @@ const double targetFrameTime = 1000.0 / 100.0;
 
 static std::string rendererName = "";
 static std::string videoDriver = "";
+
+static std::vector<InstructionSet> iset;
+static std::vector<std::string> isetName;
+static int currentISet = 0;
 
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
@@ -168,6 +171,19 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
     rendererName.assign(SDL_GetRendererName(sdlRenderer), 256);
     videoDriver.assign(SDL_GetCurrentVideoDriver(), 256);
 
+    iset.push_back(InstructionSet::Scalar);
+    isetName.push_back("Scalar");
+
+    if (SDL_HasSSE41()) {
+        iset.push_back(InstructionSet::SSE41);
+        isetName.push_back("SSE 4.1");
+    }
+
+    if (SDL_HasAVX2()) {
+        iset.push_back(InstructionSet::AVX2);
+        isetName.push_back("AVX2");
+    }
+
     return SDL_APP_CONTINUE;  /* carry on with the program! */
 }
 
@@ -200,7 +216,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
             limitFps = !limitFps;
         }
         if (event->key.key == SDLK_6) {
-            simd = !simd;
+            currentISet++;
         }
         if (event->key.key == SDLK_W) {
             moveForward = true;
@@ -320,7 +336,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
         
 
-        renderStat = gameRenderer.drawScene(camera, renderOpts, simd);
+        renderStat = gameRenderer.drawScene(camera, renderOpts, iset[currentISet % iset.size()]);
 
         const int rowSize = viewportWidth * sizeof(uint16_t);
         
@@ -379,7 +395,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 80, "[3] Portals: %s", renderOpts.renderPortals ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] SIMD: %s", simd ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] Instruction set: %s", isetName[currentISet % iset.size()].c_str());
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "Renderer: %s", rendererName.c_str());
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Video driver: %s", videoDriver.c_str());
 

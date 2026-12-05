@@ -10,8 +10,23 @@
 #include "ViewportClipper.h"
 
 constexpr size_t maxSpans = 200000;
-constexpr size_t regionCount = 32;
-constexpr size_t threadCount = 8;
+constexpr size_t regionCount = 16;
+constexpr size_t threadCount = 4;
+
+enum class RasterMode
+{
+    World,
+    Opaque,
+    Masked,
+    Translucent
+};
+
+enum class InstructionSet
+{
+    Scalar,
+    SSE41,
+    AVX2
+};
 
 struct Span
 {
@@ -80,18 +95,18 @@ public:
     template<bool depthTest>
     bool drawColoredTriangle(Triangle2 tri, const Color& fillColor);
 
-    template<bool depthTest, bool masked, bool translucent>
+    template<RasterMode mode, bool translucent>
     __forceinline int drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
     
     template<bool depthTest>
     int drawColoredPolygon(const Poly2D& poly, const Color& fillColor);
 
-    static __forceinline uint16_t blend(uint16_t src, uint16_t dst, uint8_t alpha);
+    
     Color darken(const Color& color);
 
     void setPixel(uint32_t x, uint32_t y, const Color& color);
 
-    template <bool simd>
+    template <InstructionSet iset>
     size_t rasterize();
     
 private:
@@ -147,37 +162,40 @@ private:
     void sortTriangle(Triangle2& triangle);
    
 
-    /*
-    * Непрозрачные/masked поверхности
-    */
-
-    template<bool depthTest, bool masked, bool simd>
+    template<RasterMode mode, InstructionSet iset>
     __forceinline void drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
     
-    template<bool depthTest, bool masked, bool clamp>
-    __forceinline void drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height);
+    struct Scalar {
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
 
-    template<bool depthTest, bool masked, bool clamp, bool simd>
-    __forceinline void drawBlock16(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height);
+        static __forceinline uint16_t blend(uint16_t src, uint16_t dst, uint8_t alpha);
+    };
 
-    template<bool depthTest, bool masked, bool clamp, bool simd>
-    __forceinline void drawBlock8(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height);
+    struct SSE41 {
 
-    /*
-    * Полупрозрачные поверхности
-    */
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock16(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
 
-    template<bool simd>
-    __forceinline void drawTranslucentSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock8(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
 
-    template<bool clamp>
-    __forceinline void drawTranslucentBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock4(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
 
-    template<bool clamp, bool simd>
-    __forceinline void drawTranslucentBlock16(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+        static __forceinline __m128i blend(const __m128i& src, const __m128i& dst, uint8_t alpha);
+    };
+    
+    struct AVX2 {
 
-    template<bool clamp, bool simd>
-    __forceinline void drawTranslucentBlock8(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock16(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock8(uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+
+        static __forceinline __m256i blend(const __m256i& src, const __m256i& dst, uint8_t alpha);
+    };
 
     /*
     * Одноцветные поверхности/debug-вывод
