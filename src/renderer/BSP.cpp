@@ -548,7 +548,7 @@ namespace BSP
 			return leakDetected;
 		}
 
-		void traverse(const Tree& tree, int nodeIndex, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool usePvs)
+		void traverse(const Tree& tree, int nodeIndex, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool usePvs, bool invert)
 		{
 			if (nodeIndex == -1) {
 				return;
@@ -578,17 +578,34 @@ namespace BSP
 			{
 				Side side = Geometry::test(cam.position, node.plane);
 
-				if (side == Side::Front) {
-					traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs);
-					traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs);
-				}
-				else if (side == Side::Back) {
-					traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs);
-					traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs);
+				if (invert) {
+					if (side == Side::Front) {
+						traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+						traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+					}
+					else if (side == Side::Back) {
+						traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+						traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+					}
+					else {
+						traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+						traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+					}
 				}
 				else {
-					traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs);
-					traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs);
+					if (side == Side::Front) {
+						traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+						traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+					}
+					else if (side == Side::Back) {
+						traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+						traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+					}
+					else {
+						traverse(tree, node.backIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+						traverse(tree, node.frontIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
+					}
+					
 				}
 			}
 		}
@@ -755,13 +772,13 @@ namespace BSP
 	}
 
 
-	void render(const Tree& tree, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow)
+	void render(const Tree& tree, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool invert)
 	{
 		renderFaces.clear();
 
 		bool usePvs = !(getLeafIdx(tree, cam.position) == 0);
 
-		traverse(tree, tree.rootNodeIdx, cam, renderFaces, pvsTableRow, usePvs);
+		traverse(tree, tree.rootNodeIdx, cam, renderFaces, pvsTableRow, usePvs, invert);
 	}
 
 	PortalList getPortalsInLeaf(const Tree& tree, int leafIdx)

@@ -27,8 +27,8 @@
 #include "renderer/RenderEntity.h"
 
 
-constexpr size_t viewportWidth = 1600;
-constexpr size_t viewportHeight = 900;
+constexpr size_t viewportWidth = 1280;
+constexpr size_t viewportHeight = 800;
 
 static int windowWidth = 0, windowHeight = 0;
 
@@ -218,6 +218,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
         if (event->key.key == SDLK_6) {
             currentISet++;
         }
+        if (event->key.key == SDLK_7) {
+            renderOpts.useSpanBuffer = !renderOpts.useSpanBuffer;
+        }
         if (event->key.key == SDLK_W) {
             moveForward = true;
         }
@@ -388,7 +391,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
     SDL_SetRenderDrawColor(sdlRenderer, 255, 0, 0, SDL_ALPHA_OPAQUE);
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 10, "FPS: %.2f", fps);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i Clipped spans: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount);
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 40, "Leaf: %i (%s) Portals: %i", leafIdx, type.c_str(), leaf.portalIdxs.size());
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 60, "[1] Textures: %s", renderOpts.renderTextures ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 70, "[2] Entities: %s", renderOpts.renderEnts ? "On" : "Off");
@@ -396,8 +399,10 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] Instruction set: %s", isetName[currentISet % iset.size()].c_str());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "Renderer: %s", rendererName.c_str());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Video driver: %s", videoDriver.c_str());
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "[7] Span buffer: %s", renderOpts.useSpanBuffer ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Renderer: %s", rendererName.c_str());
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 140, "Video driver: %s", videoDriver.c_str());
+    
 
     SDL_RenderPresent(sdlRenderer);  /* put it all on the screen! */
 

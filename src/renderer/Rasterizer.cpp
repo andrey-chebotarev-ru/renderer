@@ -31,6 +31,8 @@ void Rasterizer::clearBuffers()
         maskedSpanCounts[i] = 0;
         translucentSpanCounts[i] = 0;
     }
+
+    spanBuffer.clear();
 }
 
 void Rasterizer::sortTriangle(Triangle2& triangle)
@@ -983,16 +985,16 @@ bool Rasterizer::drawColoredTriangle(Triangle2 tri, const Color& fillColor)
 }
 
 // World
-template int Rasterizer::drawPolygon<RasterMode::World, false>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
+template int Rasterizer::drawPolygon<RasterMode::World, false>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel, size_t& clippedSpanCount, bool useSpanBuffer);
 
 // Opaque
-template int Rasterizer::drawPolygon<RasterMode::Opaque, false>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
+template int Rasterizer::drawPolygon<RasterMode::Opaque, false>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel, size_t& clippedSpanCount, bool useSpanBuffer);
 
 // Masked
-template int Rasterizer::drawPolygon<RasterMode::Masked, false>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
+template int Rasterizer::drawPolygon<RasterMode::Masked, false>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel, size_t& clippedSpanCount, bool useSpanBuffer);
 
 // Translucent
-template int Rasterizer::drawPolygon<RasterMode::Translucent, true>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
+template int Rasterizer::drawPolygon<RasterMode::Translucent, true>(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel, size_t& clippedSpanCount, bool useSpanBuffer);
 
 /*
 * Отрисовка выпуклого многоугольника
@@ -1003,7 +1005,7 @@ template int Rasterizer::drawPolygon<RasterMode::Translucent, true>(const Poly2D
 * и обновляем его. Повторяем до достижении нижней вершины. 
 */
 template<RasterMode mode, bool translucent>
-int Rasterizer::drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel)
+int Rasterizer::drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel, size_t& clippedSpanCount, bool useSpanBuffer)
 {
     const auto& verts = poly.verts;
     const int count = verts.size();
@@ -1093,7 +1095,19 @@ int Rasterizer::drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8
                 };
 
                 if constexpr (mode == RasterMode::World) {
-                    addWorldSpan(regionIdx, cmd);
+                    if (useSpanBuffer) {
+                        bool visible = spanBuffer.processSpan(span, [&](const Span& clipped) {
+                            cmd.span = clipped;
+                            addWorldSpan(regionIdx, cmd);
+                            });
+
+                        if (!visible) {
+                            clippedSpanCount++;
+                        }
+                    }
+                    else {
+                        addWorldSpan(regionIdx, cmd);
+                    }
                 }
                 else if constexpr (mode == RasterMode::Opaque) {
                     addOpaqueSpan(regionIdx, cmd);

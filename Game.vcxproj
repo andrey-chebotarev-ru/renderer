@@ -208,6 +208,7 @@
     <ClCompile Include="src\renderer\PVS.cpp" />
     <ClCompile Include="src\renderer\Rasterizer.cpp" />
     <ClCompile Include="src\renderer\Renderer.cpp" />
+    <ClCompile Include="src\renderer\SpanBuffer.cpp" />
     <ClCompile Include="src\renderer\ViewportClipper.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -242,6 +243,8 @@
     <ClInclude Include="src\renderer\Rasterizer.h" />
     <ClInclude Include="src\renderer\RenderEntity.h" />
     <ClInclude Include="src\renderer\Renderer.h" />
+    <ClInclude Include="src\renderer\Span.h" />
+    <ClInclude Include="src\renderer\SpanBuffer.h" />
     <ClInclude Include="src\renderer\ViewportClipper.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

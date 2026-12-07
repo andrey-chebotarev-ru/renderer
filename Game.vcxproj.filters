@@ -106,6 +106,9 @@
     <ClCompile Include="src\common\ThreadPool.cpp">
       <Filter>common</Filter>
     </ClCompile>
+    <ClCompile Include="src\renderer\SpanBuffer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\renderer\BSP.h">
@@ -203,6 +206,12 @@
     </ClInclude>
     <ClInclude Include="src\common\ThreadPool.h">
       <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="src\renderer\SpanBuffer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\renderer\Span.h">
+      <Filter>renderer</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

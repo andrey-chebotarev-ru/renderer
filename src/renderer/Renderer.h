@@ -8,6 +8,7 @@ struct RenderOptions
 	bool renderEnts = true;
 	bool renderPortals = false;
 	bool updatePVS = true;
+	bool useSpanBuffer = true;
 };
 
 struct RenderStat
@@ -16,6 +17,7 @@ struct RenderStat
 	size_t trisCount = 0;
 	size_t entCount = 0;
 	size_t spanCount = 0;
+	size_t clippedSpanCount = 0;
 };
 
 class Renderer : public BaseRenderer
@@ -30,7 +32,7 @@ public:
 
 	bool checkEntityVisibility(const RenderEntity& ent, const Camera& cam, const BoolList& pvsRow);
 
-	void drawFaces(const FacePtrList& faces, const Camera& cam, bool fill, RenderStat& stat);
+	void drawFaces(const FacePtrList& faces, const Camera& cam, bool fill, RenderStat& stat, bool useSpanBuffer);
 	void drawEntities(const RenderEntityList& ents, const Camera& cam, const BoolList& pvsRow, RenderStat& stat);
 
 	RenderStat drawScene(const Camera& cam, const RenderOptions& opts, InstructionSet iset);

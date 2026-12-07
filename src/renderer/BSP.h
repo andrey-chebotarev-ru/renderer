@@ -277,7 +277,7 @@ namespace BSP
 		Splitter findSplitter(const FaceList& polys);
 
 		void buildRecursive(const FaceList& faces, const Context& ctx);
-		void traverse(const Tree& tree, int nodeIndex, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool usePvs);
+		void traverse(const Tree& tree, int nodeIndex, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool usePvs, bool invert);
 
 		PlaneList getPlanes(const Bounds::AABB3& aabb);
 		FaceList createWorldBounds(const Bounds::AABB3& aabb, float padding, bool flip = false);
@@ -294,7 +294,7 @@ namespace BSP
 	}
 
 	bool compile(Tree& tree, FaceList& polys, const Vec3List& playerStart);
-	void render(const Tree& tree, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow);
+	void render(const Tree& tree, const Camera& cam, FacePtrList& renderFaces, const BoolList& pvsTableRow, bool invert);
 
 	PortalList getPortalsInLeaf(const Tree& tree, int leafIdx);
 	size_t getLeafIdx(const Tree& tree, const Vec3& pos);

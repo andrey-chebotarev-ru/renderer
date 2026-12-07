@@ -8,6 +8,7 @@
 #include "common/Debug.h"
 
 #include "ViewportClipper.h"
+#include "SpanBuffer.h"
 
 constexpr size_t maxSpans = 200000;
 constexpr size_t regionCount = 1;
@@ -26,20 +27,6 @@ enum class InstructionSet
     Scalar,
     SSE41,
     AVX2
-};
-
-struct Span
-{
-    int y;
-    int x1, x2;
-
-    float uzStart;
-    float vzStart;
-    float izStart;
-
-    float uzStep;
-    float vzStep;
-    float izStep;
 };
 
 struct EdgeStep2D
@@ -72,7 +59,7 @@ class Rasterizer
 public:
     
     Rasterizer(size_t screenWidth, size_t screenHeight, const Debug& debug)
-        : screenWidth(screenWidth), screenHeight(screenHeight), debug(debug)
+        : screenWidth(screenWidth), screenHeight(screenHeight), debug(debug), spanBuffer(screenWidth, screenHeight)
     {
         zBuffer = static_cast<float*>(std::malloc(screenWidth * screenHeight * sizeof(float)));
         frameBuffer = static_cast<uint16_t*>(std::malloc(screenWidth * screenHeight * sizeof(uint16_t) + sizeof(uint16_t)));
@@ -96,7 +83,7 @@ public:
     bool drawColoredTriangle(Triangle2 tri, const Color& fillColor);
 
     template<RasterMode mode, bool translucent>
-    __forceinline int drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel);
+    __forceinline int drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8_t mipLevel, size_t& clippedSpanCount, bool useSpanBuffer);
     
     template<bool depthTest>
     int drawColoredPolygon(const Poly2D& poly, const Color& fillColor);
@@ -149,6 +136,8 @@ private:
     // TODO: framebuffer struct
     size_t screenWidth, screenHeight;
     
+    SpanBuffer spanBuffer;
+
     static const float invTable[16];
     static const float mipScales[4];
     

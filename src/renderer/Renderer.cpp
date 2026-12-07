@@ -106,7 +106,7 @@ bool Renderer::checkEntityVisibility(const RenderEntity& ent, const Camera& cam,
     return false;
 }
 
-void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill, RenderStat& stat)
+void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill, RenderStat& stat, bool useSpanBuffer)
 {
     for (const auto& face : faces) {
 
@@ -148,7 +148,7 @@ void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill,
                 drawWireframe(renderPoly, Color(0, 0, 0));
             }
             else {
-                stat.polyCount += rasterizer.drawPolygon<RasterMode::World, false>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::World, false>(renderPoly, surf, mipLevel, stat.clippedSpanCount, useSpanBuffer);
             }
         }
 
@@ -176,15 +176,14 @@ void Renderer::drawEntities(const RenderEntityList& ents, const Camera& cam, con
             }
 
             // Drawing
-
             if (surf.translucent) {
-                stat.polyCount += rasterizer.drawPolygon<RasterMode::Translucent, true>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::Translucent, true>(renderPoly, surf, mipLevel, stat.clippedSpanCount, false);
             }
             else if (surf.masked) {
-                stat.polyCount += rasterizer.drawPolygon<RasterMode::Masked, false>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::Masked, false>(renderPoly, surf, mipLevel, stat.clippedSpanCount, false);
             }
             else {
-                stat.polyCount += rasterizer.drawPolygon<RasterMode::Opaque, false>(renderPoly, surf, mipLevel);
+                stat.polyCount += rasterizer.drawPolygon<RasterMode::Opaque, false>(renderPoly, surf, mipLevel, stat.clippedSpanCount, false);
             }
             
             stat.entCount++;
@@ -207,9 +206,9 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, Ins
         pvsRow = &map.pvsTable[currentLeafIdx];
     }
 
-    BSP::render(map.tree, cam, renderFaces, *pvsRow);
+    BSP::render(map.tree, cam, renderFaces, *pvsRow, !opts.useSpanBuffer);
 
-    drawFaces(renderFaces, cam, !opts.renderTextures, stat);
+    drawFaces(renderFaces, cam, !opts.renderTextures, stat, opts.useSpanBuffer);
 
     if (opts.renderPortals) {
         drawPortals(cam, stat);
@@ -229,7 +228,6 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, Ins
     else {
         stat.spanCount = rasterizer.rasterize<InstructionSet::AVX2>();
     }
-    
 
     return stat;
 }
