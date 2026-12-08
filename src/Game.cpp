@@ -25,10 +25,11 @@
 #include "common/Surface.h"
 #include "common/Geometry.h"
 #include "renderer/RenderEntity.h"
+#include "common/Timer.h"
 
 
-constexpr size_t viewportWidth = 1280;
-constexpr size_t viewportHeight = 800;
+constexpr size_t viewportWidth = 1600;
+constexpr size_t viewportHeight = 900;
 
 static int windowWidth = 0, windowHeight = 0;
 
@@ -334,18 +335,25 @@ SDL_AppResult SDL_AppIterate(void* appstate)
   
     RenderStat renderStat;
     uint8_t* pixels = nullptr;
-    if (SDL_LockTexture(sdlFramebufferTexture, NULL, (void**)&pixels, &pitch))
-    {
 
+    Timer timer;
+    float lockTime, copyFrameTime, unlockTime, renderTexTime;
+
+    //if (SDL_LockTexture(sdlFramebufferTexture, NULL, (void**)&pixels, &pitch))
+    {
+        lockTime = timer.lap();
         
 
         renderStat = gameRenderer.drawScene(camera, renderOpts, iset[currentISet % iset.size()]);
+
+        timer.reset();
 
         const int rowSize = viewportWidth * sizeof(uint16_t);
         
         uint8_t* dst = static_cast<uint8_t*>(pixels);
         const uint8_t* src = reinterpret_cast<const uint8_t*>(gameRenderer.getFrameBuffer());
         
+        /*
         if (pitch == rowSize) {
             std::memcpy(dst, src, rowSize * viewportHeight);
         }
@@ -356,20 +364,30 @@ SDL_AppResult SDL_AppIterate(void* appstate)
                 src += rowSize;
             }
         }
+        */
+
+        SDL_UpdateTexture(sdlFramebufferTexture, nullptr, gameRenderer.getFrameBuffer(), viewportWidth * sizeof(uint16_t));
+
+        copyFrameTime = timer.lap();
         
-        SDL_UnlockTexture(sdlFramebufferTexture);  /* upload the changes (and frees the temporary surface)! */
+        
+        //SDL_UnlockTexture(sdlFramebufferTexture);  /* upload the changes (and frees the temporary surface)! */
+
+        unlockTime = timer.lap();
     }
 
     
 
     /* as you can see from this, rendering draws over whatever was drawn before it. */
     SDL_SetRenderDrawColor(sdlRenderer, 66, 66, 66, SDL_ALPHA_OPAQUE);  /* grey, full alpha */
-    SDL_RenderClear(sdlRenderer);  /* start with a blank canvas. */
+    //SDL_RenderClear(sdlRenderer);  /* start with a blank canvas. */
 
     dst_rect.x = dst_rect.y = 0;
     dst_rect.w = windowWidth;
     dst_rect.h = windowHeight;
     SDL_RenderTexture(sdlRenderer, sdlFramebufferTexture, NULL, &dst_rect);
+
+    renderTexTime = timer.lap();
 
     if (renderOpts.renderPortals) {
         gameRenderer.drawPortalLabels(camera);
@@ -388,10 +406,11 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     }
     
     
+    static float presentTime = 0;
 
     SDL_SetRenderDrawColor(sdlRenderer, 255, 0, 0, SDL_ALPHA_OPAQUE);
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 10, "FPS: %.2f", fps);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i Clipped spans: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i Clipped spans: %i Occupied rows: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount);
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 40, "Leaf: %i (%s) Portals: %i", leafIdx, type.c_str(), leaf.portalIdxs.size());
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 60, "[1] Textures: %s", renderOpts.renderTextures ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 70, "[2] Entities: %s", renderOpts.renderEnts ? "On" : "Off");
@@ -402,9 +421,23 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "[7] Span buffer: %s", renderOpts.useSpanBuffer ? "On" : "Off");
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Renderer: %s", rendererName.c_str());
     SDL_RenderDebugTextFormat(sdlRenderer, 10, 140, "Video driver: %s", videoDriver.c_str());
+
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 160, "Clearing time: %.2f", renderStat.clearTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 170, "BSP traversal time: %.2f", renderStat.bspTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 180, "Span preparation time: %.2f", renderStat.spanTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 190, "Rasterization time: %.2f", renderStat.rasterTime);
+    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 200, "SDL_LockTexture time: %.2f", lockTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 210, "Update texture time: %.2f", copyFrameTime);
+    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 220, "SDL_UnlockTexture time: %.2f", unlockTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 230, "SDL_RenderTexture time: %.2f", renderTexTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 240, "SDL_RenderPresent time: %.2f", presentTime);
     
 
     SDL_RenderPresent(sdlRenderer);  /* put it all on the screen! */
+
+    
+
+    presentTime = timer.lap();
 
     double elapsed = double(SDL_GetTicks() - now);
 

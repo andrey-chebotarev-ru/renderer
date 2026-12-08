@@ -1,5 +1,7 @@
 #include "Renderer.h"
 
+#include "common/Timer.h"
+
 #include "BSP.h"
 #include "PVS.h"
 
@@ -114,6 +116,10 @@ void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill,
             continue;
         }
 
+        if (useSpanBuffer && rasterizer.worldIsRasterized()) {
+            break;
+        }
+
         uint8_t mipLevel = 0;
 
         if (face->type == FaceType::Debug)
@@ -197,8 +203,12 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, Ins
 
     RenderStat stat;
 
+    Timer timer;
+
     renderFaces.clear();
     rasterizer.clearBuffers();
+
+    stat.clearTime = timer.lap();
 
    currentLeafIdx = BSP::getLeafIdx(map.tree, cam.position);
 
@@ -207,6 +217,8 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, Ins
     }
 
     BSP::render(map.tree, cam, renderFaces, *pvsRow, !opts.useSpanBuffer);
+
+    stat.bspTime = timer.lap();
 
     drawFaces(renderFaces, cam, !opts.renderTextures, stat, opts.useSpanBuffer);
 
@@ -219,6 +231,8 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, Ins
         drawEntities(translucentEntities, cam, *pvsRow, stat);
     }
 
+    stat.spanTime = timer.lap();
+
     if (iset == InstructionSet::Scalar) {
         stat.spanCount = rasterizer.rasterize<InstructionSet::Scalar>();
     }
@@ -228,6 +242,10 @@ RenderStat Renderer::drawScene(const Camera& cam, const RenderOptions& opts, Ins
     else {
         stat.spanCount = rasterizer.rasterize<InstructionSet::AVX2>();
     }
+
+    stat.rasterTime = timer.lap();
+
+    stat.occupiedRowCount = rasterizer.occupiedRowCount();
 
     return stat;
 }

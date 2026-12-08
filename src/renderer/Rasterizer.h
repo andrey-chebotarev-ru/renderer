@@ -11,8 +11,8 @@
 #include "SpanBuffer.h"
 
 constexpr size_t maxSpans = 200000;
-constexpr size_t regionCount = 1;
-constexpr size_t threadCount = 1;
+constexpr size_t regionCount = 32;
+constexpr size_t threadCount = 8;
 
 enum class RasterMode
 {
@@ -59,7 +59,11 @@ class Rasterizer
 public:
     
     Rasterizer(size_t screenWidth, size_t screenHeight, const Debug& debug)
-        : screenWidth(screenWidth), screenHeight(screenHeight), debug(debug), spanBuffer(screenWidth, screenHeight)
+        : screenWidth(screenWidth), screenHeight(screenHeight), debug(debug), spanBuffer(screenWidth, screenHeight),
+        worldSpans(regionCount, screenHeight),
+        opaqueSpans(regionCount, screenHeight),
+        maskedSpans(regionCount, screenHeight),
+        translucentSpans(regionCount, screenHeight)
     {
         zBuffer = static_cast<float*>(std::malloc(screenWidth * screenHeight * sizeof(float)));
         frameBuffer = static_cast<uint16_t*>(std::malloc(screenWidth * screenHeight * sizeof(uint16_t) + sizeof(uint16_t)));
@@ -88,48 +92,21 @@ public:
     template<bool depthTest>
     int drawColoredPolygon(const Poly2D& poly, const Color& fillColor);
 
-    
-    Color darken(const Color& color);
-
     void setPixel(uint32_t x, uint32_t y, const Color& color);
 
     template <InstructionSet iset>
     size_t rasterize();
+   
+
+    bool worldIsRasterized();
+    size_t occupiedRowCount();
     
 private:
 
-    struct SpanCommand
-    {
-        Span span;
-        const CachedSurface* surfPtr;
-        uint8_t mipLevel;
-    };
-
-    size_t worldSpanCounts[regionCount];
-    size_t opaqueSpanCounts[regionCount];
-    size_t maskedSpanCounts[regionCount];
-    size_t translucentSpanCounts[regionCount];
-
-    SpanCommand worldSpans[regionCount][maxSpans];
-    SpanCommand opaqueSpans[regionCount][maxSpans];
-    SpanCommand maskedSpans[regionCount][maxSpans];
-    SpanCommand translucentSpans[regionCount][maxSpans];
-
-    inline void addWorldSpan(size_t regionIdx, const SpanCommand& cmd) {
-        worldSpans[regionIdx][worldSpanCounts[regionIdx]++] = cmd;
-    }
-
-    inline void addOpaqueSpan(size_t regionIdx, const SpanCommand& cmd) {
-        opaqueSpans[regionIdx][opaqueSpanCounts[regionIdx]++] = cmd;
-    }
-
-    inline void addMaskedSpan(size_t regionIdx, const SpanCommand& cmd) {
-        maskedSpans[regionIdx][maskedSpanCounts[regionIdx]++] = cmd;
-    }
-
-    inline void addTranslucentSpan(size_t regionIdx, const SpanCommand& cmd) {
-        translucentSpans[regionIdx][translucentSpanCounts[regionIdx]++] = cmd;
-    }
+    SpanList worldSpans;
+    SpanList opaqueSpans;
+    SpanList maskedSpans;
+    SpanList translucentSpans;
 
     ThreadPool pool = ThreadPool(threadCount);
 
@@ -152,7 +129,7 @@ private:
    
 
     template<RasterMode mode, InstructionSet iset>
-    __forceinline void drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel);
+    __forceinline void drawSpan(const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel);
     
     struct Scalar {
         template<RasterMode mode, bool clamp>

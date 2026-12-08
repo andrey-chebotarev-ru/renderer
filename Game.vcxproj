@@ -228,6 +228,7 @@
     <ClInclude Include="src\common\Surface.h" />
     <ClInclude Include="src\common\Texture.h" />
     <ClInclude Include="src\common\ThreadPool.h" />
+    <ClInclude Include="src\common\Timer.h" />
     <ClInclude Include="src\common\Triangle.h" />
     <ClInclude Include="src\common\Vector.h" />
     <ClInclude Include="src\common\Vertex.h" />

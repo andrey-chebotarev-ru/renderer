@@ -18,6 +18,12 @@ struct RenderStat
 	size_t entCount = 0;
 	size_t spanCount = 0;
 	size_t clippedSpanCount = 0;
+	size_t occupiedRowCount = 0;
+
+	float clearTime;
+	float bspTime;
+	float spanTime;
+	float rasterTime;
 };
 
 class Renderer : public BaseRenderer

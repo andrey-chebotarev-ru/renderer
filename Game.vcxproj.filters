@@ -213,5 +213,8 @@
     <ClInclude Include="src\renderer\Span.h">
       <Filter>renderer</Filter>
     </ClInclude>
+    <ClInclude Include="src\common\Timer.h">
+      <Filter>common</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

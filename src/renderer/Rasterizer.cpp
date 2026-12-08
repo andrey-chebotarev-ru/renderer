@@ -13,24 +13,13 @@ const uint16_t* Rasterizer::getFrameBuffer() const
 
 void Rasterizer::clearBuffers()
 {
-    memset(frameBuffer, 0, screenWidth * screenHeight * sizeof(uint16_t));
-    memset(zBuffer, 0, screenWidth * screenHeight * sizeof(float));
+    //memset(frameBuffer, 0, screenWidth * screenHeight * sizeof(uint16_t));
+    //memset(zBuffer, 0, screenWidth * screenHeight * sizeof(float));
 
-    /*
-    for (int i = 0; i < regionCount; i++) {
-        worldSpans[i].clear();
-        opaqueSpans[i].clear();
-        maskedSpans[i].clear();
-        translucentSpans[i].clear();
-    }
-    */
-
-    for (int i = 0; i < regionCount; i++) {
-        worldSpanCounts[i] = 0;
-        opaqueSpanCounts[i] = 0;
-        maskedSpanCounts[i] = 0;
-        translucentSpanCounts[i] = 0;
-    }
+    worldSpans.clear();
+    opaqueSpans.clear();
+    maskedSpans.clear();
+    translucentSpans.clear();
 
     spanBuffer.clear();
 }
@@ -117,7 +106,7 @@ void Rasterizer::setPixel(uint32_t x, uint32_t y, const Color& color)
 }
 
 template<RasterMode mode, InstructionSet iset>
-__forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& surf, uint8_t mipLevel)
+__forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel)
 {
     const float scale = mipScales[mipLevel];
 
@@ -146,14 +135,14 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
         izStart += offset * span.izStep;
     }
 
-    const uint16_t width = surf.widths[mipLevel];
-    const uint16_t height = surf.heights[mipLevel];
+    const uint16_t width = surfPtr->widths[mipLevel];
+    const uint16_t height = surfPtr->heights[mipLevel];
 
-    const uint8_t alpha = surf.alpha;
+    const uint8_t alpha = surfPtr->alpha;
 
     uint16_t* fbPtr = &frameBuffer[x1 + span.y * screenWidth];
     float* zbPtr = &zBuffer[x1 + span.y * screenWidth];
-    uint16_t* pixPtr = surf.pixels[mipLevel];
+    uint16_t* pixPtr = surfPtr->pixels[mipLevel];
 
     const uint16_t blockCount = spanLength >> 4; // spanLength / 16
     uint16_t tailLength = spanLength & 15; // spanLength % 16
@@ -161,8 +150,8 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
     float izStep = span.izStep;
 
     float zStart = 1.0f / izStart;
-    float uStart = (uzStart * zStart - surf.startU) * scale;
-    float vStart = (vzStart * zStart - surf.startV) * scale;
+    float uStart = (uzStart * zStart - surfPtr->startU) * scale;
+    float vStart = (vzStart * zStart - surfPtr->startV) * scale;
 
     if (blockCount > 0) {
 
@@ -177,8 +166,8 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
             const float vzEnd = vzStart + vzBlockStep;
 
             const float zEnd = 1.0f / izEnd;
-            const float uEnd = (uzEnd * zEnd - surf.startU) * scale;
-            const float vEnd = (vzEnd * zEnd - surf.startV) * scale;
+            const float uEnd = (uzEnd * zEnd - surfPtr->startU) * scale;
+            const float vEnd = (vzEnd * zEnd - surfPtr->startV) * scale;
 
             const float uStep = (uEnd - uStart) * invTable[15];
             const float vStep = (vEnd - vStart) * invTable[15];
@@ -230,8 +219,8 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface& s
         const float vzEnd = vzStart + span.vzStep * tailLength;
 
         const float zEnd = 1.0f / izEnd;
-        const float uEnd = (uzEnd * zEnd - surf.startU) * scale;
-        const float vEnd = (vzEnd * zEnd - surf.startV) * scale;
+        const float uEnd = (uzEnd * zEnd - surfPtr->startU) * scale;
+        const float vEnd = (vzEnd * zEnd - surfPtr->startV) * scale;
 
         const float uStep = (uEnd - uStart) * invTable[tailLength - 1];
         const float vStep = (vEnd - vStart) * invTable[tailLength - 1];
@@ -1086,37 +1075,27 @@ int Rasterizer::drawPolygon(const Poly2D& poly, const CachedSurface& surf, uint8
         while (y < endY) {
 
             if (makeSpan(span, y, edge1, edge2)) {
-                int regionIdx = y * regionCount / screenHeight;
-
-                SpanCommand cmd = {
-                    .span = span,
-                    .surfPtr = &surf,
-                    .mipLevel = mipLevel
-                };
-
+                
                 if constexpr (mode == RasterMode::World) {
                     if (useSpanBuffer) {
-                        bool visible = spanBuffer.processSpan(span, [&](const Span& clipped) {
-                            cmd.span = clipped;
-                            addWorldSpan(regionIdx, cmd);
-                            });
+                        bool visible = spanBuffer.processSpan(span, &surf, mipLevel, worldSpans);
 
                         if (!visible) {
                             clippedSpanCount++;
                         }
                     }
                     else {
-                        addWorldSpan(regionIdx, cmd);
+                        worldSpans.add(span, &surf, mipLevel);
                     }
                 }
                 else if constexpr (mode == RasterMode::Opaque) {
-                    addOpaqueSpan(regionIdx, cmd);
+                    opaqueSpans.add(span, &surf, mipLevel);
                 }
                 else if constexpr (mode == RasterMode::Masked) {
-                    addMaskedSpan(regionIdx, cmd);
+                    maskedSpans.add(span, &surf, mipLevel);
                 }
                 else if constexpr (mode == RasterMode::Translucent) {
-                    addTranslucentSpan(regionIdx, cmd);
+                    translucentSpans.add(span, &surf, mipLevel);
                 }
             }
 
@@ -1148,15 +1127,6 @@ int Rasterizer::drawColoredPolygon(const Poly2D& poly, const Color& fillColor)
     return count;
 }
 
-Color Rasterizer::darken(const Color& color)
-{
-    Color c;
-    c.val = (color.val >> 2) & 0x003F3F3F;
-    c.a = 255;
-
-    return c;
-}
-
 template size_t Rasterizer::rasterize<InstructionSet::Scalar>();
 template size_t Rasterizer::rasterize<InstructionSet::SSE41>();
 template size_t Rasterizer::rasterize<InstructionSet::AVX2>();
@@ -1164,115 +1134,45 @@ template size_t Rasterizer::rasterize<InstructionSet::AVX2>();
 template <InstructionSet iset>
 size_t Rasterizer::rasterize()
 {
-    size_t spanCount = 0;
-
-    /*
-    for (int regionIdx = 0; regionIdx < regionCount; regionIdx++) {
-        spanCount += worldSpans[regionIdx].size();
-        spanCount += opaqueSpans[regionIdx].size();
-        spanCount += maskedSpans[regionIdx].size();
-        spanCount += translucentSpans[regionIdx].size();
-    }
-    */
-
-    for (int regionIdx = 0; regionIdx < regionCount; regionIdx++) {
-        spanCount += worldSpanCounts[regionIdx];
-        spanCount += opaqueSpanCounts[regionIdx];
-        spanCount += maskedSpanCounts[regionIdx];
-        spanCount += translucentSpanCounts[regionIdx];
-    }
+    size_t spanCount =
+        worldSpans.count +
+        opaqueSpans.count +
+        maskedSpans.count +
+        translucentSpans.count;
 
     for (int regionIdx = 0; regionIdx < regionCount; regionIdx++) {
 
         pool.submit([this, regionIdx]()
         {
-                const CachedSurface* surfPtr = nullptr;
+                worldSpans.iterate(regionIdx, [&](const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel) {
+                    drawSpan<RasterMode::World, iset>(span, surfPtr, mipLevel);
+                    });
 
-                for (int i = 0; i < worldSpanCounts[regionIdx]; i++) {
+                opaqueSpans.iterate(regionIdx, [&](const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel) {
+                    drawSpan<RasterMode::Opaque, iset>(span, surfPtr, mipLevel);
+                    });
 
-                    const SpanCommand& cmd = worldSpans[regionIdx][i];
+                maskedSpans.iterate(regionIdx, [&](const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel) {
+                    drawSpan<RasterMode::Masked, iset>(span, surfPtr, mipLevel);
+                    });
 
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<RasterMode::World, iset>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                for (int i = 0; i < opaqueSpanCounts[regionIdx]; i++) {
-
-                    const SpanCommand& cmd = opaqueSpans[regionIdx][i];
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<RasterMode::Opaque, iset>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                for (int i = 0; i < maskedSpanCounts[regionIdx]; i++) {
-
-                    const SpanCommand& cmd = maskedSpans[regionIdx][i];
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<RasterMode::Masked, iset>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                for (int i = 0; i < translucentSpanCounts[regionIdx]; i++) {
-
-                    const SpanCommand& cmd = translucentSpans[regionIdx][i];
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<RasterMode::Translucent, iset>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                /*
-                for (const auto& cmd : worldSpans[regionIdx]) {
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<false, false, simd>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                for (const auto& cmd : opaqueSpans[regionIdx]) {
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<true, false, simd>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                for (const auto& cmd : maskedSpans[regionIdx]) {
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawSpan<true, true, simd>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-
-                for (const auto& cmd : translucentSpans[regionIdx]) {
-
-                    if (surfPtr != cmd.surfPtr) {
-                        surfPtr = cmd.surfPtr;
-                    }
-
-                    drawTranslucentSpan<simd>(cmd.span, *surfPtr, cmd.mipLevel);
-                }
-                */
+                translucentSpans.iterate(regionIdx, [&](const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel) {
+                    drawSpan<RasterMode::Translucent, iset>(span, surfPtr, mipLevel);
+                    });
         });
     }
 
     pool.wait();
 
     return spanCount;
+}
+
+bool Rasterizer::worldIsRasterized()
+{
+    return spanBuffer.isDone();
+}
+
+size_t Rasterizer::occupiedRowCount()
+{
+    return spanBuffer.occupiedRowCount;
 }
