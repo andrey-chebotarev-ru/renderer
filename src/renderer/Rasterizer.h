@@ -6,6 +6,7 @@
 #include "common/Surface.h"
 #include "common/ThreadPool.h"
 #include "common/Debug.h"
+#include "common/Font.h"
 
 #include "ViewportClipper.h"
 #include "SpanBuffer.h"
@@ -97,6 +98,7 @@ public:
     template <InstructionSet iset>
     size_t rasterize();
    
+    void drawChar(char c, int x, int y, uint16_t color, const Font& font);
 
     bool worldIsRasterized();
     size_t occupiedRowCount();
@@ -132,8 +134,11 @@ private:
     __forceinline void drawSpan(const Span& span, const CachedSurface* surfPtr, uint8_t mipLevel);
     
     struct Scalar {
-        template<RasterMode mode, bool clamp>
-        static __forceinline void drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
+
+        static const float ditherOffsets[2][2][2];
+
+        template<RasterMode mode, bool dither>
+        static __forceinline void drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint8_t alpha, uint16_t& x, uint16_t y);
 
         static __forceinline uint16_t blend(uint16_t src, uint16_t dst, uint8_t alpha);
     };

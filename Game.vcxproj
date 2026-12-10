@@ -219,6 +219,7 @@
     <ClInclude Include="src\common\Debug.h" />
     <ClInclude Include="src\common\Entity.h" />
     <ClInclude Include="src\common\Face.h" />
+    <ClInclude Include="src\common\Font.h" />
     <ClInclude Include="src\common\Geometry.h" />
     <ClInclude Include="src\common\Line.h" />
     <ClInclude Include="src\common\Map.h" />

@@ -281,3 +281,29 @@ void Renderer::drawPortalLabels(const Camera& cam)
 
     drawLabels(portalLabels, cam);
 }
+
+void Renderer::drawText(const std::string& text, int x, int y, uint16_t color, const Font& font)
+{
+    char* ptr = const_cast<char*>(text.data());
+
+    int offsetX = x;
+    int offsetY = y;
+
+    for (int i = 0; i < text.length(); i++) {
+
+        char c = *ptr;
+
+        if (c == '\n') {
+            offsetY += font.rowHeight;
+            offsetX = x;
+            ptr++;
+            continue;
+        }
+
+        rasterizer.drawChar(c, offsetX, offsetY, color, font);
+
+        offsetX += font.chars[c].width;
+
+        ptr++;
+    }
+}

@@ -74,10 +74,17 @@ static std::vector<InstructionSet> iset;
 static std::vector<std::string> isetName;
 static int currentISet = 0;
 
+static Font font;
+
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 {
     std::string name, path;
+
+    WadFile wad;
+    
+    wad.preload("common/fonts.wad");
+    wad.loadFont("font0", font);
 
     std::cout << "Map name: ";
     std::cin >> name;
@@ -337,7 +344,9 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     uint8_t* pixels = nullptr;
 
     Timer timer;
-    float lockTime, copyFrameTime, unlockTime, renderTexTime;
+    static float lockTime, copyFrameTime, unlockTime, renderTexTime;
+
+    static float presentTime = 0;
 
     //if (SDL_LockTexture(sdlFramebufferTexture, NULL, (void**)&pixels, &pitch))
     {
@@ -345,6 +354,81 @@ SDL_AppResult SDL_AppIterate(void* appstate)
         
 
         renderStat = gameRenderer.drawScene(camera, renderOpts, iset[currentISet % iset.size()]);
+
+        /*
+        *  SDL_RenderDebugTextFormat(sdlRenderer, 10, 40, "Leaf: %i (%s) Portals: %i", leafIdx, type.c_str(), leaf.portalIdxs.size());
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 60, "[1] Textures: %s", renderOpts.renderTextures ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 70, "[2] Entities: %s", renderOpts.renderEnts ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 80, "[3] Portals: %s", renderOpts.renderPortals ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] Instruction set: %s", isetName[currentISet % iset.size()].c_str());
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "[7] Span buffer: %s", renderOpts.useSpanBuffer ? "On" : "Off");
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Renderer: %s", rendererName.c_str());
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 140, "Video driver: %s", videoDriver.c_str());
+
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 160, "Clearing time: %.2f", renderStat.clearTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 170, "BSP traversal time: %.2f", renderStat.bspTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 180, "Span preparation time: %.2f", renderStat.spanTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 190, "Rasterization time: %.2f", renderStat.rasterTime);
+    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 200, "SDL_LockTexture time: %.2f", lockTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 210, "Update texture time: %.2f", copyFrameTime);
+    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 220, "SDL_UnlockTexture time: %.2f", unlockTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 230, "SDL_RenderTexture time: %.2f", renderTexTime);
+    SDL_RenderDebugTextFormat(sdlRenderer, 10, 240, "SDL_RenderPresent time: %.2f", presentTime);
+        */
+
+        int leafIdx = BSP::getLeafIdx(map.tree, camera.position);
+        const BSP::Leaf& leaf = map.tree.getLeaf(leafIdx);
+
+        std::string type = "Unknown";
+
+        if (leaf.contents == Contents::Empty) {
+            type = "Empty";
+        }
+        else if (leaf.contents == Contents::Solid) {
+            type = "Solid";
+        }
+
+        
+
+        gameRenderer.printf(10, 10, 0xFFFF, font, R"(FPS: {:.2f}
+Polys: {} Tris : {} Ents : {} Spans : {} Clipped spans : {} Occupied rows : {}
+Leaf: {} ({}) Portals: {}
+
+[1] Textures: {}
+[2] Entities: {}
+[3] Portals: {}
+[4] PVS: {}
+[5] Limit FPS: {}
+[6] Instruction set: {}
+
+Clearing time: {:.2f}
+BSP traversal time: {:.2f}
+Span preparation time: {:.2f}
+Rasterization time: {:.2f}
+Update texture time:{:.2f}
+SDL_RenderTexture time: {:.2f}
+SDL_RenderPresent time: {:.2f})",
+            fps,
+            renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount,
+            leafIdx, type, leaf.portalIdxs.size(),
+            renderOpts.renderTextures ? "On" : "Off",
+            renderOpts.renderEnts ? "On" : "Off",
+            renderOpts.renderPortals ? "On" : "Off",
+            renderOpts.updatePVS ? "On" : "Off",
+            limitFps ? "On" : "Off",
+            isetName[currentISet % iset.size()],
+            renderStat.clearTime,
+            renderStat.bspTime,
+            renderStat.spanTime,
+            renderStat.rasterTime,
+            copyFrameTime,
+            renderTexTime,
+            presentTime
+        );
+
+        // SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i Clipped spans: %i Occupied rows: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount);
 
         timer.reset();
 
@@ -406,33 +490,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     }
     
     
-    static float presentTime = 0;
-
-    SDL_SetRenderDrawColor(sdlRenderer, 255, 0, 0, SDL_ALPHA_OPAQUE);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 10, "FPS: %.2f", fps);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i Clipped spans: %i Occupied rows: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 40, "Leaf: %i (%s) Portals: %i", leafIdx, type.c_str(), leaf.portalIdxs.size());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 60, "[1] Textures: %s", renderOpts.renderTextures ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 70, "[2] Entities: %s", renderOpts.renderEnts ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 80, "[3] Portals: %s", renderOpts.renderPortals ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] Instruction set: %s", isetName[currentISet % iset.size()].c_str());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "[7] Span buffer: %s", renderOpts.useSpanBuffer ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Renderer: %s", rendererName.c_str());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 140, "Video driver: %s", videoDriver.c_str());
-
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 160, "Clearing time: %.2f", renderStat.clearTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 170, "BSP traversal time: %.2f", renderStat.bspTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 180, "Span preparation time: %.2f", renderStat.spanTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 190, "Rasterization time: %.2f", renderStat.rasterTime);
-    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 200, "SDL_LockTexture time: %.2f", lockTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 210, "Update texture time: %.2f", copyFrameTime);
-    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 220, "SDL_UnlockTexture time: %.2f", unlockTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 230, "SDL_RenderTexture time: %.2f", renderTexTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 240, "SDL_RenderPresent time: %.2f", presentTime);
     
-
     SDL_RenderPresent(sdlRenderer);  /* put it all on the screen! */
 
     

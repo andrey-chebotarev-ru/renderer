@@ -216,5 +216,8 @@
     <ClInclude Include="src\common\Timer.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="src\common\Font.h">
+      <Filter>common</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

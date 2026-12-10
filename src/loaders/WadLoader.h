@@ -12,6 +12,68 @@
 #include "common/Color.h"
 #include "common/Texture.h"
 #include "common/Debug.h"
+#include "common/Font.h"
+
+struct WadHeader
+{
+	char magic[4];
+	uint32_t lumpCount;
+	uint32_t directoryOffset;
+};
+
+struct WadLump
+{
+	uint32_t offset;
+	uint32_t diskSize;
+	uint32_t size;
+	uint8_t type;
+	uint8_t compression;
+	uint8_t padding[2];
+	char name[16];
+};
+
+struct QCharInfo {
+	uint16_t startOffset;
+	uint16_t charWidth;
+};
+
+struct QFontHeader
+{
+	int32_t width;
+	int32_t height;
+	int32_t rowCount;
+	int32_t rowHeight;
+	QCharInfo chars[256];
+};
+
+enum class LumpType
+{
+	MipTex,
+	Font 
+};
+
+struct Lump
+{
+	std::string name;
+	LumpType type;
+	uint32_t offset;
+	uint32_t size;
+};
+
+class WadFile
+{
+public:
+
+	bool preload(const std::filesystem::path& path);
+
+	bool loadFont(const std::string& name, Font& font);
+
+private:
+
+	std::filesystem::path path;
+	std::vector<Lump> lumps;
+
+};
 
 class WadLoader
 {
@@ -27,23 +89,7 @@ private:
 
 #pragma pack(push, 1)
 
-	struct WadHeader
-	{
-		char magic[4];
-		uint32_t lumpCount;
-		uint32_t directoryOffset;
-	};
-
-	struct WadLump
-	{
-		uint32_t offset;
-		uint32_t diskSize;
-		uint32_t size;
-		uint8_t type;
-		uint8_t compression;
-		uint8_t padding[2];
-		char name[16];
-	};
+	
 
 	struct MipTexHeader
 	{

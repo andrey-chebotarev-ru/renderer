@@ -150,8 +150,14 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
     float izStep = span.izStep;
 
     float zStart = 1.0f / izStart;
+    
     float uStart = (uzStart * zStart - surfPtr->startU) * scale;
     float vStart = (vzStart * zStart - surfPtr->startV) * scale;
+
+    uStart = std::clamp(uStart, 0.0f, float(width - 1));
+    vStart = std::clamp(vStart, 0.0f, float(height - 1));
+
+    uint16_t x = x1;
 
     if (blockCount > 0) {
 
@@ -166,40 +172,24 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
             const float vzEnd = vzStart + vzBlockStep;
 
             const float zEnd = 1.0f / izEnd;
-            const float uEnd = (uzEnd * zEnd - surfPtr->startU) * scale;
-            const float vEnd = (vzEnd * zEnd - surfPtr->startV) * scale;
+            
+            float uEnd = (uzEnd * zEnd - surfPtr->startU) * scale;
+            float vEnd = (vzEnd * zEnd - surfPtr->startV) * scale;
+
+            uEnd = std::clamp(uEnd, 0.0f, float(width - 1));
+            vEnd = std::clamp(vEnd, 0.0f, float(height - 1));
 
             const float uStep = (uEnd - uStart) * invTable[15];
             const float vStep = (vEnd - vStart) * invTable[15];
 
-            const bool clamp = (
-                uStart < 0.0f   ||  uStart >= width     ||
-                uEnd < 0.0f     ||  uEnd >= width       ||
-                vStart < 0.0f   ||  vStart >= height    ||
-                vEnd < 0.0f     ||  vEnd >= height
-            );
-
-            if (clamp) {
-                if constexpr (iset == InstructionSet::Scalar) {
-                    Scalar::drawBlock<mode, true>(16, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else if constexpr (iset == InstructionSet::SSE41) {
-                    SSE41::drawBlock16<mode, true>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else{
-                    AVX2::drawBlock16<mode, true>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
+            if constexpr (iset == InstructionSet::Scalar) {
+                Scalar::drawBlock<mode, true>(16, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, alpha, x, span.y);
+            }
+            else if constexpr (iset == InstructionSet::SSE41) {
+                SSE41::drawBlock16<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
             }
             else {
-                if constexpr (iset == InstructionSet::Scalar) {
-                    Scalar::drawBlock<mode, false>(16, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else if constexpr (iset == InstructionSet::SSE41) {
-                    SSE41::drawBlock16<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else {
-                    AVX2::drawBlock16<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
+                AVX2::drawBlock16<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
             }
 
             uStart = uEnd;
@@ -209,7 +199,6 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
             vzStart = vzEnd;
             izStart = izEnd;
         }
-
     }
 
     if (tailLength > 0) {
@@ -219,42 +208,26 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
         const float vzEnd = vzStart + span.vzStep * tailLength;
 
         const float zEnd = 1.0f / izEnd;
-        const float uEnd = (uzEnd * zEnd - surfPtr->startU) * scale;
-        const float vEnd = (vzEnd * zEnd - surfPtr->startV) * scale;
+
+        float uEnd = (uzEnd * zEnd - surfPtr->startU) * scale;
+        float vEnd = (vzEnd * zEnd - surfPtr->startV) * scale;
+
+        uEnd = std::clamp(uEnd, 0.0f, float(width - 1));
+        vEnd = std::clamp(vEnd, 0.0f, float(height - 1));
 
         const float uStep = (uEnd - uStart) * invTable[tailLength - 1];
         const float vStep = (vEnd - vStart) * invTable[tailLength - 1];
 
-        const bool clamp = (
-            uStart < 0.0f || uStart >= width ||
-            uEnd < 0.0f || uEnd >= width ||
-            vStart < 0.0f || vStart >= height ||
-            vEnd < 0.0f || vEnd >= height
-        );
-
         if (tailLength >= 8) {
 
-            if (clamp) {
-                if constexpr (iset == InstructionSet::Scalar) {
-                    Scalar::drawBlock<mode, true>(8, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else if constexpr (iset == InstructionSet::SSE41) {
-                    SSE41::drawBlock8<mode, true>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else {
-                    AVX2::drawBlock8<mode, true>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
+            if constexpr (iset == InstructionSet::Scalar) {
+                Scalar::drawBlock<mode, true>(8, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, alpha, x, span.y);
+            }
+            else if constexpr (iset == InstructionSet::SSE41) {
+                SSE41::drawBlock8<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
             }
             else {
-                if constexpr (iset == InstructionSet::Scalar) {
-                    Scalar::drawBlock<mode, false>(8, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else if constexpr (iset == InstructionSet::SSE41) {
-                    SSE41::drawBlock8<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
-                else {
-                    AVX2::drawBlock8<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-                }
+                AVX2::drawBlock8<mode, false>(fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
             }
 
             uStart += (uStep * 8);
@@ -265,14 +238,7 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
         }
 
         if (tailLength > 0) {
-            
-            if (clamp) {
-                Scalar::drawBlock<mode, true>(tailLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-            }
-            else {
-                Scalar::drawBlock<mode, false>(tailLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, height, alpha);
-            }
-
+            Scalar::drawBlock<mode, true>(tailLength, fbPtr, zbPtr, pixPtr, uStart, vStart, izStart, uStep, vStep, izStep, width, alpha, x, span.y);
         }
     }
 }
@@ -283,8 +249,19 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
 * 
 */
 
-template<RasterMode mode, bool clamp>
-__forceinline void Rasterizer::Scalar::drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha)
+const float Rasterizer::Scalar::ditherOffsets[2][2][2] = {
+    {
+        {0.25f, 0.00f},
+        {0.75f, 0.50f}
+    },
+    {
+        {0.50f, 0.75f},
+        {0.00f, 0.25f}
+    }
+};
+
+template<RasterMode mode, bool dither>
+__forceinline void Rasterizer::Scalar::drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint8_t alpha, uint16_t& x, uint16_t y)
 {
     constexpr bool depthTest = (mode != RasterMode::World);
     constexpr bool masked = (mode == RasterMode::Masked);
@@ -295,16 +272,22 @@ __forceinline void Rasterizer::Scalar::drawBlock(uint16_t blockLength, uint16_t*
     float v = vStart;
     float iz = izStart;
 
+    const int Y = y & 1;
+    int s, t;
+
     for (uint16_t i = 0; i < blockLength; i++) {
 
         if (!depthTest || *zbPtr < iz) {
 
-            int s = static_cast<int>(u);
-            int t = static_cast<int>(v);
+            if constexpr (dither) {
+                const int X = x & 1;
 
-            if constexpr (clamp) {
-                s = std::clamp(s, 0, width - 1);
-                t = std::clamp(t, 0, height - 1);
+                s = std::max(0, int(u + ditherOffsets[X][Y][0] - 1));
+                t = std::max(0, int(v + ditherOffsets[X][Y][1] - 1));
+            }
+            else {
+                s = int(u);
+                t = int(v);
             }
 
             uint16_t c = pixPtr[t * width + s];
@@ -314,6 +297,7 @@ __forceinline void Rasterizer::Scalar::drawBlock(uint16_t blockLength, uint16_t*
             }
 
             if (!masked || (c != 0x001F)) {
+
                 *fbPtr = c;
 
                 if constexpr (depthWrite) {
@@ -328,6 +312,8 @@ __forceinline void Rasterizer::Scalar::drawBlock(uint16_t blockLength, uint16_t*
 
         fbPtr++;
         zbPtr++;
+
+        x++;
     }
 }
 
@@ -1165,6 +1151,30 @@ size_t Rasterizer::rasterize()
     pool.wait();
 
     return spanCount;
+}
+
+void Rasterizer::drawChar(char c, int x, int y, uint16_t color, const Font& font)
+{
+    const CharInfo& info = font.chars[c];
+
+    uint8_t* pixPtr = &font.pixels[info.offset];
+    uint16_t* fbPtr = &frameBuffer[x + y * screenWidth];
+
+    for (int y = 0; y < font.rowHeight; y++) {
+
+        for (int x = 0; x < info.width; x++) {
+
+            uint8_t idx = *(pixPtr + x);
+
+            if (idx != 255) {
+                *(fbPtr + x) = font.palette[idx];
+            }
+        }
+
+        pixPtr += font.width;
+        fbPtr += screenWidth;
+    }
+
 }
 
 bool Rasterizer::worldIsRasterized()

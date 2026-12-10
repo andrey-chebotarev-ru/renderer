@@ -36,7 +36,221 @@ namespace {
 		return bool(file.read(static_cast<char*>(destination), static_cast<std::streamsize>(size)));
 	}
 
+	std::string normalizeName(std::string_view name)
+	{
+		std::string result(name);
+
+		std::transform(result.begin(), result.end(), result.begin(),
+			[](unsigned char c) {
+				return static_cast<char>(std::toupper(c));
+			});
+
+		return result;
+	}
+
+	inline uint16_t toRGB565(const Color& c)
+	{
+		return ((c.r >> 3) << 11) | ((c.g >> 2) << 5) | (c.b >> 3);
+	}
 }
+
+/*
+* 
+* Wad File
+* 
+*/
+
+bool WadFile::preload(const std::filesystem::path& path)
+{
+	std::ifstream file(path, std::ios::binary | std::ios::ate);
+
+	if (!file) {
+		return false;
+	}
+
+	const auto endPos = file.tellg();
+
+	if (endPos < 0) {
+		file.close();
+		return false;
+	}
+
+	const uint64_t fileSize = static_cast<uint64_t>(endPos);
+
+	if (fileSize < sizeof(WadHeader)) {
+		file.close();
+		return false;
+	}
+
+	WadHeader header;
+
+	if (!readAt(file, 0, &header, sizeof(header))) {
+		file.close();
+		return false;
+	}
+
+	if (std::memcmp(header.magic, "WAD3", 4) != 0) {
+		file.close();
+		return false;
+	}
+
+	const uint64_t directorySize = uint64_t(header.lumpCount) * sizeof(WadLump);
+
+	if (!fits(header.directoryOffset, directorySize, fileSize)) {
+		file.close();
+		return false;
+	}
+
+	lumps.clear();
+
+	for (uint32_t i = 0; i < header.lumpCount; i++) {
+		
+		WadLump wadLump;
+		Lump lump;
+
+		const uint64_t offset = uint64_t(header.directoryOffset) + uint64_t(i) * sizeof(WadLump);
+
+		if (!readAt(file, offset, &wadLump, sizeof(wadLump))) {
+			break;
+		}
+
+		// Имя 16 байт
+		size_t length = 0;
+
+		while (length < 16 && wadLump.name[length] != '\0') {
+			length++;
+		}
+
+		const std::string name = normalizeName(std::string_view(wadLump.name, length));
+
+		if (!fits(wadLump.offset, wadLump.diskSize, fileSize)) {
+			continue;
+		}
+
+		Debug::printf("Lump '{}', type {}", wadLump.name, wadLump.type);
+
+		switch (wadLump.type) {
+		case 0x43:
+			lump.type = LumpType::MipTex;
+			break;
+		case 0x46:
+			lump.type = LumpType::Font;
+			break;
+		}
+
+		lump.name = name;
+		lump.offset = wadLump.offset;
+		lump.size = wadLump.size;
+
+		lumps.push_back(lump);
+	}
+
+	this->path = path;
+
+	file.close();
+
+	return true;
+}
+
+bool WadFile::loadFont(const std::string& name, Font& font)
+{
+	int offset = 0;
+	int size = 0;
+	bool found = false;
+
+	std::string normalizedName = normalizeName(name);
+
+	for (const auto& lump : lumps) {
+		if (lump.type == LumpType::Font && lump.name == normalizedName) {
+			found = true;
+			offset = lump.offset;
+			size = lump.size;
+			break;
+		}
+	}
+
+	if (!found) {
+		return false;
+	}
+
+	std::ifstream file(path, std::ios::binary | std::ios::ate);
+
+	if (!file) {
+		return false;
+	}
+
+	QFontHeader header;
+
+	if (!readAt(file, offset, &header, sizeof(header))) {
+		file.close();
+		return false;
+	}
+
+	Debug::printf("Width: {} Height: {}", header.width, header.height);
+
+	constexpr size_t headerSize = 1040;
+
+	size_t expectedSize = headerSize + header.width * 16 * header.height + 2 + 768 + 64;
+
+	font.width = (expectedSize == size ? header.width * 16 : 256);
+	font.height = header.height;
+	font.rowCount = header.rowCount;
+	font.rowHeight = header.rowHeight;
+
+	std::memcpy(font.chars, header.chars, 256 * sizeof(QCharInfo));
+
+	font.pixels = reinterpret_cast<uint8_t*>(std::malloc(font.width * font.height));
+
+	if (!readAt(file, offset + sizeof(header), font.pixels, font.width * font.height)) {
+		file.close();
+		return false;
+	}
+
+	size_t paletteOffset = offset + sizeof(header) + font.width * font.height;
+
+	// Количество цветов в палитре (little-endian)
+	uint8_t countBytes[2];
+
+	if (!readAt(file, paletteOffset, countBytes, sizeof(countBytes))) {
+		return 0;
+	}
+
+	uint16_t colorCount = uint16_t(countBytes[0]) | (uint16_t(countBytes[1]) << 8);
+
+	if (colorCount != 768) {
+		file.close();
+		return false;
+	}
+
+	std::array<uint8_t, 256 * 3> rawPalette;
+
+	// Читаем сырую палитру
+	if (!readAt(file, paletteOffset + 2, rawPalette.data(), sizeof(rawPalette))) {
+		file.close();
+		return false;
+	}
+
+	for (size_t i = 0; i < 256; i++) {
+
+		Color c = Color(
+			rawPalette[i * 3 + 0],
+			rawPalette[i * 3 + 1],
+			rawPalette[i * 3 + 2]
+		);
+
+		font.palette[i] = toRGB565(c);
+	}
+
+	file.close();
+	return true;
+}
+
+
+/*
+* 
+* Wad Loader
+* 
+*/
 
 WadLoader::WadLoader(TextureManager& textureManager)
 	: textureManager(textureManager) {
