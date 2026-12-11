@@ -12,12 +12,6 @@ class Debug
 {
 public:
 
-	Debug(SDL_Renderer** renderer)
-		: renderer(renderer) {
-	}
-
-	void drawText(int x, int y, const Color& color, std::string text) const;
-
 	template<typename... Args>
 	static void printf(std::format_string<Args...> format, Args&&... args)
 	{
@@ -29,7 +23,4 @@ public:
 	{
 		std::cout << text << "\n";
 	}
-
-private:
-	SDL_Renderer** renderer;
 };

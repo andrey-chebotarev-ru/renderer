@@ -12,8 +12,8 @@
 #include "SpanBuffer.h"
 
 constexpr size_t maxSpans = 200000;
-constexpr size_t regionCount = 32;
-constexpr size_t threadCount = 8;
+constexpr size_t regionCount = 16;
+constexpr size_t threadCount = 4;
 
 enum class RasterMode
 {
@@ -66,8 +66,8 @@ public:
         maskedSpans(regionCount, screenHeight),
         translucentSpans(regionCount, screenHeight)
     {
-        zBuffer = static_cast<float*>(std::malloc(screenWidth * screenHeight * sizeof(float)));
         frameBuffer = static_cast<uint16_t*>(std::malloc(screenWidth * screenHeight * sizeof(uint16_t) + sizeof(uint16_t)));
+        zBuffer = static_cast<float*>(std::malloc(screenWidth * screenHeight * sizeof(float)));
     }
 
     ~Rasterizer()
@@ -76,8 +76,9 @@ public:
         std::free(frameBuffer);
     }
 
-    void clearBuffers();
     const uint16_t* getFrameBuffer() const;
+
+    void clearBuffers();
 
     void drawLine(const Vec2& vec1, const Vec2& vec2, const Color& color);
 
@@ -123,6 +124,8 @@ private:
     uint16_t* frameBuffer = nullptr;
     float* zBuffer = nullptr;
     
+    int pitch;
+
     Debug debug;
 
     __forceinline EdgeStep2D makeEdge(const Vertex2D& a, const Vertex2D& b);
@@ -137,8 +140,8 @@ private:
 
         static const float ditherOffsets[2][2][2];
 
-        template<RasterMode mode, bool dither>
-        static __forceinline void drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint8_t alpha, uint16_t& x, uint16_t y);
+        template<RasterMode mode, bool clamp>
+        static __forceinline void drawBlock(uint16_t blockLength, uint16_t*& fbPtr, float*& zbPtr, uint16_t* pixPtr, float uStart, float vStart, float izStart, float uStep, float vStep, float izStep, uint16_t width, uint16_t height, uint8_t alpha);
 
         static __forceinline uint16_t blend(uint16_t src, uint16_t dst, uint8_t alpha);
     };

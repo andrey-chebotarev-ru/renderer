@@ -256,7 +256,7 @@ void BaseRenderer::drawLabels(const LabelList& labels, const Camera& cam)
         // Projection
         Vec2 proj = project(pos);
 
-        debug.drawText(proj.x, proj.y, label.color, label.label);
+       // debug.drawText(proj.x, proj.y, label.color, label.label);
     }
 }
 

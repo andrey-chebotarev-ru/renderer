@@ -28,8 +28,8 @@
 #include "common/Timer.h"
 
 
-constexpr size_t viewportWidth = 1600;
-constexpr size_t viewportHeight = 900;
+constexpr size_t viewportWidth = 1280;
+constexpr size_t viewportHeight = 800;
 
 static int windowWidth = 0, windowHeight = 0;
 
@@ -44,11 +44,9 @@ const float farPlaneDistance = 3000.0f;
 #endif
 
  /* We will use this renderer to draw into this window every frame. */
-static SDL_Window* window = NULL;
-static SDL_Renderer* sdlRenderer = NULL;
-static SDL_Texture* sdlFramebufferTexture = NULL;
+
 static TextureManager textureManager;
-static Debug debug(&sdlRenderer);
+static Debug debug;
 static SurfaceCache surfaceCache;
 static Renderer gameRenderer(viewportWidth, viewportHeight, fov, nearPlaneDistance, farPlaneDistance, textureManager, surfaceCache, debug);
 static Camera camera = Camera(fov, nearPlaneDistance, farPlaneDistance);
@@ -76,10 +74,244 @@ static int currentISet = 0;
 
 static Font font;
 
+
+class SDLRefresh
+{
+public:
+
+    explicit SDLRefresh(Renderer& renderer) :
+        renderer(renderer) {
+    }
+
+    ~SDLRefresh()
+    {
+        if (vidmode16) {
+            SDL_DestroyTexture(sdlFramebufferTexture);
+            SDL_DestroyRenderer(sdlRenderer);
+        }
+
+        SDL_DestroyWindow(sdlWindow);
+    }
+
+    bool init(int w, int h, bool fullscreen)
+    {
+        if (!SDL_Init(SDL_INIT_VIDEO)) {
+            Debug::printf("Couldn't initialize SDL: {}", SDL_GetError());
+            return false;
+        }
+
+        sdlWindow = SDL_CreateWindow("Game", w, h, 0);
+
+        if (fullscreen)
+        {
+            if (setFullScreen16(w, h)) {
+
+                vidmode16 = true;
+
+            }
+            else {
+                setWindowFullscreen();
+                vidmode16 = false;
+            }
+        }
+        else {
+            vidmode16 = false;
+        }
+
+        if (!vidmode16)
+        {
+            sdlRenderer = SDL_CreateRenderer(sdlWindow, nullptr);
+
+            SDL_SetRenderLogicalPresentation(sdlRenderer, w, h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
+
+            sdlFramebufferTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
+            
+            if (!sdlFramebufferTexture) {
+                Debug::printf("Couldn't create streaming texture: {}", SDL_GetError());
+                return false;
+            }
+
+            SDL_SetTextureBlendMode(sdlFramebufferTexture, SDL_BLENDMODE_NONE);
+        }
+
+        SDL_SetRenderVSync(sdlRenderer, 0);
+        SDL_SetWindowRelativeMouseMode(sdlWindow, true);
+        SDL_RaiseWindow(sdlWindow);
+
+       
+        screenWidth = w;
+        screenHeight = h;
+       
+        return true;
+    }
+
+    bool update(const Font& font)
+    {
+        Timer timer;
+
+        if (vidmode16) {
+
+            static float copyBufferTime = 0, updateWindowSurfaceTime = 0;
+
+            auto surface = SDL_GetWindowSurface(sdlWindow);
+
+            const bool mustLock = SDL_MUSTLOCK(surface);
+
+            if (mustLock && !SDL_LockSurface(surface)) {
+                return false;
+            }
+
+            auto* pixels = static_cast<uint16_t*>(surface->pixels);
+            int pitch = surface->pitch;
+
+            const uint16_t* frameBuffer = renderer.getFrameBuffer();
+
+            renderer.printf(10, 300, 0xFFFF, font, "SDL_UpdateWindowSurface: {:.2f}ms", updateWindowSurfaceTime);
+
+            timer.reset();
+
+            if (pitch == screenWidth * sizeof(uint16_t)) {
+                memcpy(pixels, frameBuffer, screenWidth * screenHeight * sizeof(uint16_t));
+            }
+            else {
+                for (int y = 0; y < screenHeight; y++) {
+                    memcpy(&pixels[y * pitch], &frameBuffer[y * screenWidth], pitch);
+                }
+            }
+            
+            copyBufferTime = timer.lap();
+
+            if (mustLock) {
+                SDL_UnlockSurface(surface);
+            }
+
+            SDL_UpdateWindowSurface(sdlWindow);
+
+            updateWindowSurfaceTime = timer.lap();
+
+            return true;
+        }
+        else {
+
+            static float updateTextureTime = 0;
+            static float renderTextureTime = 0;
+            static float renderPresentTime = 0;
+
+            renderer.printf(10, 300, 0xFFFF, font, "SDL_UpdateTexture: {:.2f}ms\nSDL_RenderTexture: {:.2f}ms\nSDL_RenderPresent: {:.2f}ms", updateTextureTime, renderTextureTime, renderPresentTime);
+
+            SDL_UpdateTexture(sdlFramebufferTexture, nullptr, gameRenderer.getFrameBuffer(), viewportWidth * sizeof(uint16_t));
+
+            updateTextureTime = timer.lap();
+
+            SDL_RenderTexture(sdlRenderer, sdlFramebufferTexture, nullptr, nullptr);
+
+            renderTextureTime = timer.lap();
+
+            SDL_RenderPresent(sdlRenderer);
+
+            renderPresentTime = timer.lap();
+        }
+        
+    }
+
+    bool setFullScreen16(int w, int h)
+    {
+        auto display = SDL_GetDisplayForWindow(sdlWindow);
+
+        int count = 0;
+        auto modes = SDL_GetFullscreenDisplayModes(display, &count);
+
+        bool success = false;
+
+        for (int i = 0; i < count; i++) {
+
+            auto mode = modes[i];
+
+            if (mode->w == w && mode->h == h && mode->format == SDL_PIXELFORMAT_RGB565 && mode->refresh_rate >= 59.0f && mode->refresh_rate <= 60.0f) {
+                success =
+                    SDL_SetWindowFullscreenMode(sdlWindow, mode) &&
+                    SDL_SetWindowFullscreen(sdlWindow, true) &&
+                    SDL_SyncWindow(sdlWindow);
+
+                break;
+            }
+        }
+
+        SDL_free(modes);
+
+        if (success) {
+            auto surface = SDL_GetWindowSurface(sdlWindow);
+
+            if (surface && surface->format == SDL_PIXELFORMAT_RGB565) {
+                return true;
+            }
+            else {
+                SDL_SetWindowFullscreen(sdlWindow, false);
+                SDL_SyncWindow(sdlWindow);
+                return false;
+            }
+        }
+        else {
+            return false;
+        }
+    }
+
+    bool setWindowFullscreen()
+    {
+        return SDL_SetWindowFullscreen(sdlWindow, true);
+    }
+
+    void printVideoModes16(SDL_Window* window)
+    {
+        auto display = SDL_GetDisplayForWindow(window);
+
+        int count = 0;
+        auto modes = SDL_GetFullscreenDisplayModes(display, &count);
+
+        for (int i = 0; i < count; i++) {
+
+            auto mode = modes[i];
+
+            if (mode->format == SDL_PIXELFORMAT_RGB565) {
+                Debug::printf("{}x{} {} {}", mode->w, mode->h, mode->refresh_rate, SDL_GetPixelFormatName(mode->format));
+            }
+        }
+    }
+
+
+private:
+
+    bool fullscreen;
+    bool vidmode16;
+
+    Renderer& renderer;
+
+    SDL_Window* sdlWindow = nullptr;
+    SDL_Renderer* sdlRenderer = nullptr;
+    SDL_Texture* sdlFramebufferTexture = nullptr;
+    SDL_Surface* sdlSurface;
+
+    int screenWidth, screenHeight;
+};
+
+
+SDLRefresh refresh(gameRenderer);
+
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 {
     std::string name, path;
+    
+    std::cout << "Fullscreen mode? (y/n)";
+
+    if (_getch() == 'y') {
+        fullscreen = true;
+    }
+    else {
+        fullscreen = false;
+    }
+
+    std::cout << "\n";
 
     WadFile wad;
     
@@ -106,78 +338,17 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         //return SDL_APP_FAILURE;
     }
 
+
+
+    refresh.init(viewportWidth, viewportHeight, fullscreen);
+
     
     camera.position = map.playerStart[0];
 
     IndicesList remap = wadLoader.load(map.textureNames, std::format("maps/{}.wad", name), "common");
 
     gameRenderer.prepare(map, remap);
-
-  
-    std::cout << "Press any key...\n";
-    _getch();
     
-   
-
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        SDL_Log("Couldn't initialize SDL: %s", SDL_GetError());
-        return SDL_APP_FAILURE;
-    }
-
-    const SDL_DisplayMode* displayMode;
-
-    if (!(displayMode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay()))) {
-        SDL_Log("Couldn't get currend display mode: %s", SDL_GetError());
-        return SDL_APP_FAILURE;
-    }
-
-#ifdef _DEBUG
-    fullscreen = false;
-#endif
-
-    /*
-    if (fullscreen) {
-        windowWidth = displayMode->w;
-        windowHeight = displayMode->h;
-    }
-    else {
-        windowWidth = viewportWidth;
-        windowHeight = viewportHeight;
-    }
-    */
-
-
-    windowWidth = viewportWidth;
-    windowHeight = viewportHeight;
-
-    //SDL_SetHint(SDL_HINT_RENDER_DRIVER, "opengl");
-
-    if (!SDL_CreateWindowAndRenderer("Game", windowWidth, windowHeight, SDL_WINDOW_RESIZABLE, &window, &sdlRenderer)) {
-        SDL_Log("Couldn't create window/renderer: %s", SDL_GetError());
-        return SDL_APP_FAILURE;
-    }
-    SDL_SetRenderLogicalPresentation(sdlRenderer, windowWidth, windowHeight, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-
-
-
-    sdlFramebufferTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, viewportWidth, viewportHeight);
-    if (!sdlFramebufferTexture) {
-        SDL_Log("Couldn't create streaming texture: %s", SDL_GetError());
-        return SDL_APP_FAILURE;
-    }
-
-    SDL_SetTextureBlendMode(sdlFramebufferTexture, SDL_BLENDMODE_NONE);
-    SDL_SetRenderVSync(sdlRenderer, 0);
-
-    if (fullscreen) {
-        SDL_SetWindowFullscreen(window, true);
-    }
-    
-    SDL_SetWindowRelativeMouseMode(window, true);
-    SDL_RaiseWindow(window);
-
-    rendererName.assign(SDL_GetRendererName(sdlRenderer), 256);
-    videoDriver.assign(SDL_GetCurrentVideoDriver(), 256);
 
     iset.push_back(InstructionSet::Scalar);
     isetName.push_back("Scalar");
@@ -282,7 +453,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 /* This function runs once per frame, and is the heart of the program. */
 SDL_AppResult SDL_AppIterate(void* appstate)
 {
-    SDL_FRect dst_rect;
+    
     const Uint64 now = SDL_GetTicks();
 
     int pitch;
@@ -343,40 +514,9 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     RenderStat renderStat;
     uint8_t* pixels = nullptr;
 
-    Timer timer;
-    static float lockTime, copyFrameTime, unlockTime, renderTexTime;
-
-    static float presentTime = 0;
-
-    //if (SDL_LockTexture(sdlFramebufferTexture, NULL, (void**)&pixels, &pitch))
-    {
-        lockTime = timer.lap();
-        
-
+    {        
         renderStat = gameRenderer.drawScene(camera, renderOpts, iset[currentISet % iset.size()]);
 
-        /*
-        *  SDL_RenderDebugTextFormat(sdlRenderer, 10, 40, "Leaf: %i (%s) Portals: %i", leafIdx, type.c_str(), leaf.portalIdxs.size());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 60, "[1] Textures: %s", renderOpts.renderTextures ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 70, "[2] Entities: %s", renderOpts.renderEnts ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 80, "[3] Portals: %s", renderOpts.renderPortals ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 90, "[4] PVS: %s", renderOpts.updatePVS ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 100, "[5] Limit FPS: %s", limitFps ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 110, "[6] Instruction set: %s", isetName[currentISet % iset.size()].c_str());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 120, "[7] Span buffer: %s", renderOpts.useSpanBuffer ? "On" : "Off");
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 130, "Renderer: %s", rendererName.c_str());
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 140, "Video driver: %s", videoDriver.c_str());
-
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 160, "Clearing time: %.2f", renderStat.clearTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 170, "BSP traversal time: %.2f", renderStat.bspTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 180, "Span preparation time: %.2f", renderStat.spanTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 190, "Rasterization time: %.2f", renderStat.rasterTime);
-    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 200, "SDL_LockTexture time: %.2f", lockTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 210, "Update texture time: %.2f", copyFrameTime);
-    //SDL_RenderDebugTextFormat(sdlRenderer, 10, 220, "SDL_UnlockTexture time: %.2f", unlockTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 230, "SDL_RenderTexture time: %.2f", renderTexTime);
-    SDL_RenderDebugTextFormat(sdlRenderer, 10, 240, "SDL_RenderPresent time: %.2f", presentTime);
-        */
 
         int leafIdx = BSP::getLeafIdx(map.tree, camera.position);
         const BSP::Leaf& leaf = map.tree.getLeaf(leafIdx);
@@ -406,10 +546,7 @@ Leaf: {} ({}) Portals: {}
 Clearing time: {:.2f}
 BSP traversal time: {:.2f}
 Span preparation time: {:.2f}
-Rasterization time: {:.2f}
-Update texture time:{:.2f}
-SDL_RenderTexture time: {:.2f}
-SDL_RenderPresent time: {:.2f})",
+Rasterization time: {:.2f})",
             fps,
             renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount,
             leafIdx, type, leaf.portalIdxs.size(),
@@ -422,56 +559,18 @@ SDL_RenderPresent time: {:.2f})",
             renderStat.clearTime,
             renderStat.bspTime,
             renderStat.spanTime,
-            renderStat.rasterTime,
-            copyFrameTime,
-            renderTexTime,
-            presentTime
+            renderStat.rasterTime
         );
-
-        // SDL_RenderDebugTextFormat(sdlRenderer, 10, 20, "Polys: %i Tris: %i Ents: %i Spans: %i Clipped spans: %i Occupied rows: %i", renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount);
-
-        timer.reset();
-
-        const int rowSize = viewportWidth * sizeof(uint16_t);
-        
-        uint8_t* dst = static_cast<uint8_t*>(pixels);
-        const uint8_t* src = reinterpret_cast<const uint8_t*>(gameRenderer.getFrameBuffer());
-        
-        /*
-        if (pitch == rowSize) {
-            std::memcpy(dst, src, rowSize * viewportHeight);
-        }
-        else {
-            for (int y = 0; y < viewportHeight; y++) {
-                std::memcpy(dst, src, rowSize);
-                dst += pitch;
-                src += rowSize;
-            }
-        }
-        */
-
-        SDL_UpdateTexture(sdlFramebufferTexture, nullptr, gameRenderer.getFrameBuffer(), viewportWidth * sizeof(uint16_t));
-
-        copyFrameTime = timer.lap();
-        
-        
-        //SDL_UnlockTexture(sdlFramebufferTexture);  /* upload the changes (and frees the temporary surface)! */
-
-        unlockTime = timer.lap();
     }
 
     
 
-    /* as you can see from this, rendering draws over whatever was drawn before it. */
-    SDL_SetRenderDrawColor(sdlRenderer, 66, 66, 66, SDL_ALPHA_OPAQUE);  /* grey, full alpha */
-    //SDL_RenderClear(sdlRenderer);  /* start with a blank canvas. */
+    
 
-    dst_rect.x = dst_rect.y = 0;
-    dst_rect.w = windowWidth;
-    dst_rect.h = windowHeight;
-    SDL_RenderTexture(sdlRenderer, sdlFramebufferTexture, NULL, &dst_rect);
+    
+    refresh.update(font);
 
-    renderTexTime = timer.lap();
+    
 
     if (renderOpts.renderPortals) {
         gameRenderer.drawPortalLabels(camera);
@@ -488,14 +587,8 @@ SDL_RenderPresent time: {:.2f})",
     else if (leaf.contents == Contents::Solid) {
         type = "Solid";
     }
-    
-    
-    
-    SDL_RenderPresent(sdlRenderer);  /* put it all on the screen! */
 
-    
-
-    presentTime = timer.lap();
+   
 
     double elapsed = double(SDL_GetTicks() - now);
 
@@ -509,7 +602,7 @@ SDL_RenderPresent time: {:.2f})",
 /* This function runs once at shutdown. */
 void SDL_AppQuit(void* appstate, SDL_AppResult result)
 {
-    SDL_DestroyTexture(sdlFramebufferTexture);
+    
 
     /* SDL will clean up the window/renderer for us. */
 }
