@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <conio.h>
 
+#include <windows.h>
+
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
@@ -63,7 +65,7 @@ static MapBuilder mapBuilder;
 
 static bool fullscreen = true;
 
-const double targetFrameTime = 1000.0 / 100.0;
+double targetFrameTime = 1000.0 / 100.0;
 
 static std::string rendererName = "";
 static std::string videoDriver = "";
@@ -78,6 +80,8 @@ static Font font;
 class SDLRefresh
 {
 public:
+
+    bool vidmode16;
 
     explicit SDLRefresh(Renderer& renderer) :
         renderer(renderer) {
@@ -102,9 +106,13 @@ public:
 
         sdlWindow = SDL_CreateWindow("Game", w, h, 0);
 
+        //printVideoModes16(sdlWindow);
+
         if (fullscreen)
         {
             if (setFullScreen16(w, h)) {
+
+                
 
                 vidmode16 = true;
 
@@ -150,8 +158,9 @@ public:
         Timer timer;
 
         if (vidmode16) {
-
             static float copyBufferTime = 0, updateWindowSurfaceTime = 0;
+
+            
 
             auto surface = SDL_GetWindowSurface(sdlWindow);
 
@@ -273,7 +282,7 @@ public:
             auto mode = modes[i];
 
             if (mode->format == SDL_PIXELFORMAT_RGB565) {
-                Debug::printf("{}x{} {} {}", mode->w, mode->h, mode->refresh_rate, SDL_GetPixelFormatName(mode->format));
+                Debug::printf("{}x{} {}hz {}", mode->w, mode->h, mode->refresh_rate, SDL_GetPixelFormatName(mode->format));
             }
         }
     }
@@ -282,7 +291,7 @@ public:
 private:
 
     bool fullscreen;
-    bool vidmode16;
+    
 
     Renderer& renderer;
 
@@ -342,6 +351,12 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 
     refresh.init(viewportWidth, viewportHeight, fullscreen);
 
+    if (refresh.vidmode16) {
+        targetFrameTime = 1000.0 / 50.0;
+    }
+    else {
+        targetFrameTime = 1000.0 / 100.0;
+    }
     
     camera.position = map.playerStart[0];
 
@@ -532,7 +547,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
         
 
-        gameRenderer.printf(10, 10, 0xFFFF, font, R"(FPS: {:.2f}
+        gameRenderer.printf(10, 10, 0x07E0, font, R"(FPS: {:.2f}
 Polys: {} Tris : {} Ents : {} Spans : {} Clipped spans : {} Occupied rows : {}
 Leaf: {} ({}) Portals: {}
 

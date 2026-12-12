@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <string>
+#include <assert.h>
 
 using BoolList = std::vector<bool>;
 using MightSeeTable = std::vector<BoolList>;
@@ -11,3 +12,7 @@ using StringList = std::vector<std::string>;
 using IndicesList = std::vector<uint32_t>;
 
 constexpr uint32_t invalidIdx = UINT32_MAX;
+
+using pixel_t = uint16_t;
+using color_t = uint16_t;
+

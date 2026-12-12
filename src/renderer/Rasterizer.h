@@ -99,7 +99,7 @@ public:
     template <InstructionSet iset>
     size_t rasterize();
    
-    void drawChar(char c, int x, int y, uint16_t color, const Font& font);
+    void drawChar(char c, int x, int y, const ColorLUT& lut, const Font& font);
 
     bool worldIsRasterized();
     size_t occupiedRowCount();

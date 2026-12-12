@@ -1178,25 +1178,25 @@ size_t Rasterizer::rasterize()
     return spanCount;
 }
 
-void Rasterizer::drawChar(char c, int x, int y, uint16_t color, const Font& font)
+void Rasterizer::drawChar(char c, int x, int y, const ColorLUT& lut, const Font& font)
 {
     const CharInfo& info = font.chars[c];
 
-    uint8_t* pixPtr = &font.pixels[info.offset];
+    uint8_t* pixPtr = &font.table[info.offset];
     uint16_t* fbPtr = &frameBuffer[x + y * screenWidth];
 
-    for (int y = 0; y < font.rowHeight; y++) {
+    for (int y = 0; y < font.charHeight; y++) {
 
         for (int x = 0; x < info.width; x++) {
 
             uint8_t idx = *(pixPtr + x);
 
             if (idx != 255) {
-                *(fbPtr + x) = font.palette[idx];
+                *(fbPtr + x) = lut.table[idx];
             }
         }
 
-        pixPtr += font.width;
+        pixPtr += font.tableWidth;
         fbPtr += screenWidth;
     }
 

@@ -47,11 +47,6 @@ namespace {
 
 		return result;
 	}
-
-	inline uint16_t toRGB565(const Color& c)
-	{
-		return ((c.r >> 3) << 11) | ((c.g >> 2) << 5) | (c.b >> 3);
-	}
 }
 
 /*
@@ -192,56 +187,68 @@ bool WadFile::loadFont(const std::string& name, Font& font)
 
 	size_t expectedSize = headerSize + header.width * 16 * header.height + 2 + 768 + 64;
 
-	font.width = (expectedSize == size ? header.width * 16 : 256);
-	font.height = header.height;
-	font.rowCount = header.rowCount;
-	font.rowHeight = header.rowHeight;
+	uint16_t fontWidth = static_cast<uint16_t>(expectedSize == size ? header.width * 16 : 256);
+	uint16_t fontHeight = static_cast<uint16_t>(header.height);
+	uint16_t charHeight = static_cast<uint16_t>(header.rowHeight);
 
-	std::memcpy(font.chars, header.chars, 256 * sizeof(QCharInfo));
+	CharInfo chars[256];
 
-	font.pixels = reinterpret_cast<uint8_t*>(std::malloc(font.width * font.height));
+	for (int i = 0; i < 256; i++) {
+		chars[i].offset = header.chars[i].startOffset;
+		chars[i].width = header.chars[i].charWidth;
+	}
 
-	if (!readAt(file, offset + sizeof(header), font.pixels, font.width * font.height)) {
+	uint8_t* idxs = reinterpret_cast<uint8_t*>(std::malloc(fontWidth * fontHeight));
+
+	if (!readAt(file, offset + sizeof(header), idxs, fontWidth * fontHeight)) {
+		
+		std::free(idxs);
 		file.close();
+		
 		return false;
 	}
 
-	size_t paletteOffset = offset + sizeof(header) + font.width * font.height;
+	size_t paletteOffset = offset + sizeof(header) + fontWidth * fontHeight;
 
-	// Количество цветов в палитре (little-endian)
-	uint8_t countBytes[2];
+	// Количество байт в палитре (little-endian)
+	uint8_t rawPaletteSizeBytes[2];
 
-	if (!readAt(file, paletteOffset, countBytes, sizeof(countBytes))) {
-		return 0;
-	}
+	if (!readAt(file, paletteOffset, rawPaletteSizeBytes, sizeof(rawPaletteSizeBytes))) {
 
-	uint16_t colorCount = uint16_t(countBytes[0]) | (uint16_t(countBytes[1]) << 8);
-
-	if (colorCount != 768) {
+		std::free(idxs);
 		file.close();
+
 		return false;
 	}
 
-	std::array<uint8_t, 256 * 3> rawPalette;
+	uint16_t paletteSize = uint16_t(rawPaletteSizeBytes[0]) | (uint16_t(rawPaletteSizeBytes[1]) << 8);
+
+	constexpr uint16_t expectedPaletteSize = 256 * 3;
+
+	if (paletteSize != 768) {
+
+		std::free(idxs);
+		file.close();
+		
+		return false;
+	}
+
+	uint8_t rawPalette[expectedPaletteSize];
 
 	// Читаем сырую палитру
-	if (!readAt(file, paletteOffset + 2, rawPalette.data(), sizeof(rawPalette))) {
+	if (!readAt(file, paletteOffset + 2, rawPalette, paletteSize)) {
+
+		std::free(idxs);
 		file.close();
+		
 		return false;
 	}
 
-	for (size_t i = 0; i < 256; i++) {
+	Font::setup(font, fontWidth, fontHeight, charHeight, chars, idxs, rawPalette);
 
-		Color c = Color(
-			rawPalette[i * 3 + 0],
-			rawPalette[i * 3 + 1],
-			rawPalette[i * 3 + 2]
-		);
-
-		font.palette[i] = toRGB565(c);
-	}
-
+	std::free(idxs);
 	file.close();
+
 	return true;
 }
 

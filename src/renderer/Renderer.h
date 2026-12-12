@@ -46,7 +46,7 @@ public:
 	void drawPortals(const Camera& cam, RenderStat& stat);
 	void drawPortalLabels(const Camera& cam);
 
-	void drawText(const std::string& text, int x, int y, uint16_t color, const Font& font);
+	void drawText(const std::string& text, int x, int y, color_t color, const Font& font);
 
 	template<typename... Args>
 	void printf(int x, int y, uint16_t color, const Font& font, std::format_string<Args...> format, Args&&... args)

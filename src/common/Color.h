@@ -1,6 +1,14 @@
 #pragma once
 
-#include <cstdint>
+#include <vector>
+#include <unordered_map>
+
+#include "Common.h"
+
+struct ColorLUT
+{
+    color_t table[256];
+};
 
 struct Color
 {
@@ -26,5 +34,11 @@ struct Color
 
         return color;
     }
+
+    static std::unordered_map<color_t, ColorLUT> lutMap;
+
+    static inline pixel_t toRGB565(uint8_t r, uint8_t g, uint8_t b);
+    static inline pixel_t modulate(color_t color, uint8_t light);
+    static const ColorLUT generateLut(color_t src);
 };
 
