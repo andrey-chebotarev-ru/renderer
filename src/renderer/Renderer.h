@@ -31,7 +31,7 @@ class Renderer : public BaseRenderer
 public:
 
 	Renderer(size_t screenWidth, size_t screenHeight, float fov, float nearPlaneDistance, float farPlaneDistance, const TextureManager& textureManager, SurfaceCache& surfaceCache, const Debug& debug)
-		: BaseRenderer(screenWidth, screenHeight, fov, nearPlaneDistance, farPlaneDistance, debug), textureManager(textureManager), surfaceCache(surfaceCache) {	
+		: BaseRenderer(screenWidth, screenHeight, fov, nearPlaneDistance, farPlaneDistance, debug), textureManager(textureManager), surfaceCache(surfaceCache), screenViewport(0, 0, screenWidth - 1, screenHeight - 1) {	
 	}
 
 	void prepare(const Map& inMap, const IndicesList& remap);
@@ -43,17 +43,25 @@ public:
 
 	RenderStat drawScene(const Camera& cam, const RenderOptions& opts, InstructionSet iset);
 
+	void dimScreen(uint8_t brightness);
+
 	void drawPortals(const Camera& cam, RenderStat& stat);
 	void drawPortalLabels(const Camera& cam);
-
-	void drawText(const std::string& text, int x, int y, color_t color, const Font& font);
 
 	template<typename... Args>
 	void printf(int x, int y, uint16_t color, const Font& font, std::format_string<Args...> format, Args&&... args)
 	{
 		std::string text = std::format(format, std::forward<Args>(args)...);
 		
-		drawText(text, x, y, color, font);
+		rasterizer.drawText(text, x, y, color, font);
+	}
+
+	template<typename... Args>
+	void printf(int x, int y, uint16_t color, const Font& font, const Rect2i& viewport, std::format_string<Args...> format, Args&&... args)
+	{
+		std::string text = std::format(format, std::forward<Args>(args)...);
+
+		rasterizer.drawText(text, x, y, color, font, viewport);
 	}
 	
 private:
@@ -69,5 +77,5 @@ private:
 	const TextureManager& textureManager;
 	SurfaceCache& surfaceCache;
 
-
+	Rect2i screenViewport;
 };

@@ -16,3 +16,21 @@ constexpr uint32_t invalidIdx = UINT32_MAX;
 using pixel_t = uint16_t;
 using color_t = uint16_t;
 
+using pixel32_t = uint32_t;
+using color32_t = uint32_t;
+
+template<typename T>
+struct Rect2
+{
+	Rect2(T x, T y, T w, T h) :
+		x(x), y(y), w(w), h(h) {
+	}
+
+	T x;
+	T y;
+	T w;
+	T h;
+};
+
+using Rect2i = Rect2<int>;
+using Rect2f = Rect2<float>;

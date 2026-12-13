@@ -12,6 +12,7 @@ struct ColorLUT
 
 struct Color
 {
+
     union {
         struct {
             uint8_t r, g, b, a;
@@ -34,6 +35,13 @@ struct Color
 
         return color;
     }
+
+    static const color_t white;
+    static const color_t black;
+    static const color_t red;
+    static const color_t green;
+    static const color_t blue;
+    static const color_t gray;
 
     static std::unordered_map<color_t, ColorLUT> lutMap;
 

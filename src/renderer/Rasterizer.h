@@ -76,6 +76,14 @@ public:
         std::free(frameBuffer);
     }
 
+    size_t getScreenWidth() {
+        return screenWidth;
+    }
+
+    size_t getScreenHeight() {
+        return screenHeight;
+    }
+
     const uint16_t* getFrameBuffer() const;
 
     void clearBuffers();
@@ -98,8 +106,15 @@ public:
 
     template <InstructionSet iset>
     size_t rasterize();
+
+    void dimScreen(uint8_t brightness);
    
-    void drawChar(char c, int x, int y, const ColorLUT& lut, const Font& font);
+    void drawColoredRect(const Rect2i& rect, color_t color);
+
+    void drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font, const Rect2i& viewport);
+
+    void drawText(const std::string& text, int x, int y, color_t color, const Font& font, const Rect2i& viewport);
+    void drawText(const std::string& text, int x, int y, color_t color, const Font& font);
 
     bool worldIsRasterized();
     size_t occupiedRowCount();

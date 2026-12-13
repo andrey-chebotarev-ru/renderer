@@ -115,7 +115,7 @@ __forceinline void Rasterizer::drawSpan(const Span& span, const CachedSurface* s
     }
 
     const int x1 = std::max(span.x1, 0);
-    const int x2 = std::min(span.x2, static_cast<int>(screenWidth));
+    const int x2 = std::min(span.x2, int(screenWidth - 1));
     const int spanLength = x2 - x1;
 
     if (spanLength <= 0) {
@@ -1178,28 +1178,104 @@ size_t Rasterizer::rasterize()
     return spanCount;
 }
 
-void Rasterizer::drawChar(char c, int x, int y, const ColorLUT& lut, const Font& font)
+void Rasterizer::dimScreen(uint8_t brightness)
+{
+    for (int i = 0; i < screenWidth * screenHeight; i++) {
+        frameBuffer[i] = Color::modulate(frameBuffer[i], brightness);
+    }
+}
+
+void Rasterizer::drawColoredRect(const Rect2i& rect, color_t color)
+{
+    const int screenX1 = std::max(rect.x, 0);
+    const int screenX2 = std::min(rect.x + rect.w, int(screenWidth - 1));
+
+    const int screenY1 = std::max(rect.y, 0);
+    const int screenY2 = std::min(rect.y + rect.h, int(screenHeight - 1));
+
+    const int rectWidth = screenX2 - screenX1;
+    const int rectHeight = screenY2 - screenY1;
+
+    if (rectWidth <= 0 || rectHeight <= 0) {
+        return;
+    }
+
+    for (int y = 0; y < rectHeight; y++) {
+
+        color_t* fbPtr = frameBuffer + screenX1 + (screenY1 + y) * screenWidth;
+
+        for (int x = 0; x < rectWidth; x++) {
+            fbPtr[x] = color;
+        }
+    }
+}
+
+void Rasterizer::drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font, const Rect2i& viewport)
 {
     const CharInfo& info = font.chars[c];
 
-    uint8_t* pixPtr = &font.table[info.offset];
-    uint16_t* fbPtr = &frameBuffer[x + y * screenWidth];
+    const int screenX1 = std::max(posX, viewport.x);
+    const int screenX2 = std::min(posX + info.width, viewport.x + viewport.w);
 
-    for (int y = 0; y < font.charHeight; y++) {
+    const int screenY1 = std::max(posY, viewport.y);
+    const int screenY2 = std::min(posY + font.charHeight, viewport.y + viewport.h);
 
-        for (int x = 0; x < info.width; x++) {
-
-            uint8_t idx = *(pixPtr + x);
-
-            if (idx != 255) {
-                *(fbPtr + x) = lut.table[idx];
-            }
-        }
-
-        pixPtr += font.tableWidth;
-        fbPtr += screenWidth;
+    const int charWidth = screenX2 - screenX1;
+    const int charHeight = screenY2 - screenY1;
+    
+    if (charWidth <= 0 || charHeight <= 0) {
+        return;
     }
 
+    const int charOffset = info.offset + (screenX1 - posX) + (screenY1 - posY) * font.tableWidth;
+
+    for (int y = 0; y < charHeight; y++) {
+
+        const uint8_t* pixPtr = font.table + charOffset + y * font.tableWidth;
+        color_t* fbPtr = frameBuffer + screenX1 + (screenY1 + y) * screenWidth;
+
+        for (int x = 0; x < charWidth; x++) {
+
+            uint8_t idx = pixPtr[x];
+
+            if (idx != 255) {
+                fbPtr[x] = lut.table[idx];
+            }
+        }
+    }
+}
+
+void Rasterizer::drawText(const std::string& text, int x, int y, color_t color, const Font& font, const Rect2i& viewport)
+{
+    char* ptr = const_cast<char*>(text.data());
+
+    int offsetX = x;
+    int offsetY = y;
+
+    ColorLUT lut = Color::generateLut(color);
+
+    for (int i = 0; i < text.length(); i++) {
+
+        char c = *ptr;
+
+        if (c == '\n') {
+            offsetY += font.charHeight;
+            offsetX = x;
+            ptr++;
+            continue;
+        }
+
+        drawChar(c, offsetX, offsetY, lut, font, viewport);
+
+        offsetX += font.chars[c].width;
+
+        ptr++;
+    }
+}
+
+void Rasterizer::drawText(const std::string& text, int x, int y, color_t color, const Font& font)
+{
+    drawText(text, x, y, color, font, Rect2i(0, 0, screenWidth - 1, screenHeight - 1));
 }
 
 bool Rasterizer::worldIsRasterized()

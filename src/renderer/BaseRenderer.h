@@ -3,7 +3,7 @@
 #include <vector>
 #include <assert.h>
 
-
+#include "common/Common.h"
 #include "common/Vector.h"
 #include "common/Math.h"
 #include "common/Model.h"
@@ -41,6 +41,10 @@ public:
 
     int getScreenHeight() const {
         return screenHeight;
+    }
+
+    Rasterizer& getRasterizer() {
+        return rasterizer;
     }
 
     Bounds::AABB2 getView() const {

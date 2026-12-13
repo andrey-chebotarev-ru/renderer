@@ -2,6 +2,18 @@
 
 #include <chrono>
 
+class Time
+{
+public:
+
+	static uint64_t now()
+	{
+		using namespace std::chrono;
+
+		return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+	}
+};
+
 class Timer
 {
 	using Clock = std::chrono::steady_clock;

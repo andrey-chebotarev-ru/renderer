@@ -16,6 +16,9 @@
     <Filter Include="loaders">
       <UniqueIdentifier>{f08d875e-cebb-4620-93cd-728920d1c32a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="gui">
+      <UniqueIdentifier>{fca57fa4-2de8-4f84-bc4e-61f7f93b5c1c}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\renderer\BSP.cpp">
@@ -108,6 +111,9 @@
     </ClCompile>
     <ClCompile Include="src\renderer\SpanBuffer.cpp">
       <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gui\Console.cpp">
+      <Filter>gui</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -219,5 +225,9 @@
     <ClInclude Include="src\common\Font.h">
       <Filter>common</Filter>
     </ClInclude>
+    <ClInclude Include="src\gui\Console.h">
+      <Filter>gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Refresh.h" />
   </ItemGroup>
 </Project>

@@ -2,6 +2,13 @@
 
 #include <SDL3/SDL.h>
 
+const color_t Color::white = 0xFFFF;
+const color_t Color::black = 0x00;
+const color_t Color::red = 0xF800;
+const color_t Color::green = 0x07E0;
+const color_t Color::blue = 0x001F;
+const color_t Color::gray = 0x8410;
+
 std::unordered_map<color_t, ColorLUT> Color::lutMap;
 
 Color::Color()

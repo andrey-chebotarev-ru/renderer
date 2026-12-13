@@ -197,6 +197,7 @@
     <ClCompile Include="src\common\Vector.cpp" />
     <ClCompile Include="src\common\Vertex.cpp" />
     <ClCompile Include="src\Game.cpp" />
+    <ClCompile Include="src\gui\Console.cpp" />
     <ClCompile Include="src\loaders\ResourceLoader.cpp" />
     <ClCompile Include="src\loaders\WadLoader.cpp" />
     <ClCompile Include="src\map_builder\BrushMap.cpp" />
@@ -233,11 +234,13 @@
     <ClInclude Include="src\common\Triangle.h" />
     <ClInclude Include="src\common\Vector.h" />
     <ClInclude Include="src\common\Vertex.h" />
+    <ClInclude Include="src\gui\Console.h" />
     <ClInclude Include="src\loaders\ResourceLoader.h" />
     <ClInclude Include="src\loaders\WadLoader.h" />
     <ClInclude Include="src\map_builder\BrushMap.h" />
     <ClInclude Include="src\map_builder\MapBuilder.h" />
     <ClInclude Include="src\map_builder\Parser.h" />
+    <ClInclude Include="src\Refresh.h" />
     <ClInclude Include="src\renderer\BaseRenderer.h" />
     <ClInclude Include="src\renderer\BSP.h" />
     <ClInclude Include="src\renderer\Clipper.h" />

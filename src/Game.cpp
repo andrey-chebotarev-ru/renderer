@@ -28,7 +28,9 @@
 #include "common/Geometry.h"
 #include "renderer/RenderEntity.h"
 #include "common/Timer.h"
+#include "gui/Console.h"
 
+#include "Refresh.h"
 
 constexpr size_t viewportWidth = 1280;
 constexpr size_t viewportHeight = 800;
@@ -76,235 +78,14 @@ static int currentISet = 0;
 
 static Font font;
 
+bool pause = false;
 
-class SDLRefresh
-{
-public:
-
-    bool vidmode16;
-
-    explicit SDLRefresh(Renderer& renderer) :
-        renderer(renderer) {
-    }
-
-    ~SDLRefresh()
-    {
-        if (vidmode16) {
-            SDL_DestroyTexture(sdlFramebufferTexture);
-            SDL_DestroyRenderer(sdlRenderer);
-        }
-
-        SDL_DestroyWindow(sdlWindow);
-    }
-
-    bool init(int w, int h, bool fullscreen)
-    {
-        if (!SDL_Init(SDL_INIT_VIDEO)) {
-            Debug::printf("Couldn't initialize SDL: {}", SDL_GetError());
-            return false;
-        }
-
-        sdlWindow = SDL_CreateWindow("Game", w, h, 0);
-
-        //printVideoModes16(sdlWindow);
-
-        if (fullscreen)
-        {
-            if (setFullScreen16(w, h)) {
-
-                
-
-                vidmode16 = true;
-
-            }
-            else {
-                setWindowFullscreen();
-                vidmode16 = false;
-            }
-        }
-        else {
-            vidmode16 = false;
-        }
-
-        if (!vidmode16)
-        {
-            sdlRenderer = SDL_CreateRenderer(sdlWindow, nullptr);
-
-            SDL_SetRenderLogicalPresentation(sdlRenderer, w, h, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-
-            sdlFramebufferTexture = SDL_CreateTexture(sdlRenderer, SDL_PIXELFORMAT_RGB565, SDL_TEXTUREACCESS_STREAMING, w, h);
-            
-            if (!sdlFramebufferTexture) {
-                Debug::printf("Couldn't create streaming texture: {}", SDL_GetError());
-                return false;
-            }
-
-            SDL_SetTextureBlendMode(sdlFramebufferTexture, SDL_BLENDMODE_NONE);
-        }
-
-        SDL_SetRenderVSync(sdlRenderer, 0);
-        SDL_SetWindowRelativeMouseMode(sdlWindow, true);
-        SDL_RaiseWindow(sdlWindow);
-
-       
-        screenWidth = w;
-        screenHeight = h;
-       
-        return true;
-    }
-
-    bool update(const Font& font)
-    {
-        Timer timer;
-
-        if (vidmode16) {
-            static float copyBufferTime = 0, updateWindowSurfaceTime = 0;
-
-            
-
-            auto surface = SDL_GetWindowSurface(sdlWindow);
-
-            const bool mustLock = SDL_MUSTLOCK(surface);
-
-            if (mustLock && !SDL_LockSurface(surface)) {
-                return false;
-            }
-
-            auto* pixels = static_cast<uint16_t*>(surface->pixels);
-            int pitch = surface->pitch;
-
-            const uint16_t* frameBuffer = renderer.getFrameBuffer();
-
-            renderer.printf(10, 300, 0xFFFF, font, "SDL_UpdateWindowSurface: {:.2f}ms", updateWindowSurfaceTime);
-
-            timer.reset();
-
-            if (pitch == screenWidth * sizeof(uint16_t)) {
-                memcpy(pixels, frameBuffer, screenWidth * screenHeight * sizeof(uint16_t));
-            }
-            else {
-                for (int y = 0; y < screenHeight; y++) {
-                    memcpy(&pixels[y * pitch], &frameBuffer[y * screenWidth], pitch);
-                }
-            }
-            
-            copyBufferTime = timer.lap();
-
-            if (mustLock) {
-                SDL_UnlockSurface(surface);
-            }
-
-            SDL_UpdateWindowSurface(sdlWindow);
-
-            updateWindowSurfaceTime = timer.lap();
-
-            return true;
-        }
-        else {
-
-            static float updateTextureTime = 0;
-            static float renderTextureTime = 0;
-            static float renderPresentTime = 0;
-
-            renderer.printf(10, 300, 0xFFFF, font, "SDL_UpdateTexture: {:.2f}ms\nSDL_RenderTexture: {:.2f}ms\nSDL_RenderPresent: {:.2f}ms", updateTextureTime, renderTextureTime, renderPresentTime);
-
-            SDL_UpdateTexture(sdlFramebufferTexture, nullptr, gameRenderer.getFrameBuffer(), viewportWidth * sizeof(uint16_t));
-
-            updateTextureTime = timer.lap();
-
-            SDL_RenderTexture(sdlRenderer, sdlFramebufferTexture, nullptr, nullptr);
-
-            renderTextureTime = timer.lap();
-
-            SDL_RenderPresent(sdlRenderer);
-
-            renderPresentTime = timer.lap();
-        }
-        
-    }
-
-    bool setFullScreen16(int w, int h)
-    {
-        auto display = SDL_GetDisplayForWindow(sdlWindow);
-
-        int count = 0;
-        auto modes = SDL_GetFullscreenDisplayModes(display, &count);
-
-        bool success = false;
-
-        for (int i = 0; i < count; i++) {
-
-            auto mode = modes[i];
-
-            if (mode->w == w && mode->h == h && mode->format == SDL_PIXELFORMAT_RGB565 && mode->refresh_rate >= 59.0f && mode->refresh_rate <= 60.0f) {
-                success =
-                    SDL_SetWindowFullscreenMode(sdlWindow, mode) &&
-                    SDL_SetWindowFullscreen(sdlWindow, true) &&
-                    SDL_SyncWindow(sdlWindow);
-
-                break;
-            }
-        }
-
-        SDL_free(modes);
-
-        if (success) {
-            auto surface = SDL_GetWindowSurface(sdlWindow);
-
-            if (surface && surface->format == SDL_PIXELFORMAT_RGB565) {
-                return true;
-            }
-            else {
-                SDL_SetWindowFullscreen(sdlWindow, false);
-                SDL_SyncWindow(sdlWindow);
-                return false;
-            }
-        }
-        else {
-            return false;
-        }
-    }
-
-    bool setWindowFullscreen()
-    {
-        return SDL_SetWindowFullscreen(sdlWindow, true);
-    }
-
-    void printVideoModes16(SDL_Window* window)
-    {
-        auto display = SDL_GetDisplayForWindow(window);
-
-        int count = 0;
-        auto modes = SDL_GetFullscreenDisplayModes(display, &count);
-
-        for (int i = 0; i < count; i++) {
-
-            auto mode = modes[i];
-
-            if (mode->format == SDL_PIXELFORMAT_RGB565) {
-                Debug::printf("{}x{} {}hz {}", mode->w, mode->h, mode->refresh_rate, SDL_GetPixelFormatName(mode->format));
-            }
-        }
-    }
-
-
-private:
-
-    bool fullscreen;
-    
-
-    Renderer& renderer;
-
-    SDL_Window* sdlWindow = nullptr;
-    SDL_Renderer* sdlRenderer = nullptr;
-    SDL_Texture* sdlFramebufferTexture = nullptr;
-    SDL_Surface* sdlSurface;
-
-    int screenWidth, screenHeight;
-};
-
+static Console console(gameRenderer.getRasterizer(), font);
 
 SDLRefresh refresh(gameRenderer);
+
+static int textOffsetX = 0;
+static int textOffsetY = 0;
 
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
@@ -384,52 +165,99 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 static bool moveForward = false, moveBackward = false, moveLeft = false, moveRight = false;
 
 static bool ctrlPressed = false;
+
+void togglePause()
+{
+    pause = !pause;
+
+    if (pause) {
+        SDL_StartTextInput(refresh.sdlWindow);
+        refresh.showMouse();
+    }
+    else {
+        SDL_StopTextInput(refresh.sdlWindow);
+        refresh.hideMouse();
+    }
+}
+
 /* This function runs when a new event (mouse input, keypresses, etc) occurs. */
 SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 {
     switch (event->type) {
     case SDL_EVENT_QUIT:
         return SDL_APP_SUCCESS;
+    case SDL_EVENT_TEXT_INPUT:
+        console.input(event->text.text);
+        break;
     case SDL_EVENT_KEY_DOWN:
-        if (event->key.key == SDLK_LCTRL) {
-            ctrlPressed = true;
+
+        if (pause) {
+            if (event->key.key == SDLK_BACKSPACE) {
+                console.backspace();
+            }
+
+            if (event->key.key == SDLK_ESCAPE || event->key.key == SDLK_TAB) {
+                togglePause();
+            }
         }
-        if (event->key.key == SDLK_1) {
-            renderOpts.renderTextures = !renderOpts.renderTextures;
+        else {
+            if (event->key.key == SDLK_LCTRL) {
+                ctrlPressed = true;
+            }
+            if (event->key.key == SDLK_1) {
+                renderOpts.renderTextures = !renderOpts.renderTextures;
+            }
+            if (event->key.key == SDLK_2) {
+                renderOpts.renderEnts = !renderOpts.renderEnts;
+            }
+            if (event->key.key == SDLK_3) {
+                renderOpts.renderPortals = !renderOpts.renderPortals;
+            }
+            if (event->key.key == SDLK_4) {
+                renderOpts.updatePVS = !renderOpts.updatePVS;
+            }
+            if (event->key.key == SDLK_5) {
+                limitFps = !limitFps;
+            }
+            if (event->key.key == SDLK_6) {
+                currentISet++;
+            }
+            if (event->key.key == SDLK_7) {
+                renderOpts.useSpanBuffer = !renderOpts.useSpanBuffer;
+            }
+            if (event->key.key == SDLK_W) {
+                moveForward = true;
+            }
+            if (event->key.key == SDLK_S) {
+                moveBackward = true;
+            }
+            if (event->key.key == SDLK_D) {
+                moveRight = true;
+            }
+            if (event->key.key == SDLK_A) {
+                moveLeft = true;
+            }
+            if (event->key.key == SDLK_LEFT) {
+                textOffsetX--;
+            }
+            if (event->key.key == SDLK_RIGHT) {
+                textOffsetX++;
+            }
+            if (event->key.key == SDLK_UP) {
+                textOffsetY--;
+            }
+            if (event->key.key == SDLK_DOWN) {
+                textOffsetY++;
+            }
+            if (event->key.key == SDLK_TAB) {
+                togglePause();
+            }
+            if (event->key.key == SDLK_ESCAPE) {
+                return SDL_APP_SUCCESS;
+            }
         }
-        if (event->key.key == SDLK_2) {
-            renderOpts.renderEnts = !renderOpts.renderEnts;
-        }
-        if (event->key.key == SDLK_3) {
-            renderOpts.renderPortals = !renderOpts.renderPortals;
-        }
-        if (event->key.key == SDLK_4) {
-            renderOpts.updatePVS = !renderOpts.updatePVS;
-        }
-        if (event->key.key == SDLK_5) {
-            limitFps = !limitFps;
-        }
-        if (event->key.key == SDLK_6) {
-            currentISet++;
-        }
-        if (event->key.key == SDLK_7) {
-            renderOpts.useSpanBuffer = !renderOpts.useSpanBuffer;
-        }
-        if (event->key.key == SDLK_W) {
-            moveForward = true;
-        }
-        if (event->key.key == SDLK_S) {
-            moveBackward = true;
-        }
-        if (event->key.key == SDLK_D) {
-            moveRight = true;
-        }
-        if (event->key.key == SDLK_A) {
-            moveLeft = true;
-        }
-        if (event->key.key == SDLK_ESCAPE) {
-            return SDL_APP_SUCCESS;
-        }
+        
+        
         break;
     case SDL_EVENT_KEY_UP:
         if (event->key.key == SDLK_LCTRL) {
@@ -500,11 +328,11 @@ SDL_AppResult SDL_AppIterate(void* appstate)
         fpsTimer = 0.0;
     }
 
-    if (dx != 0) {
+    if (dx != 0 && !pause) {
         camera.yaw(dx * sensitivity);
     }
 
-    if (dy != 0) {
+    if (dy != 0 && !pause) {
         camera.pitch(-dy * sensitivity);
     }
 
@@ -532,6 +360,10 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     {        
         renderStat = gameRenderer.drawScene(camera, renderOpts, iset[currentISet % iset.size()]);
 
+        if (pause) {
+            gameRenderer.dimScreen(128);
+            console.draw();
+        }
 
         int leafIdx = BSP::getLeafIdx(map.tree, camera.position);
         const BSP::Leaf& leaf = map.tree.getLeaf(leafIdx);
@@ -547,7 +379,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
         
 
-        gameRenderer.printf(10, 10, 0x07E0, font, R"(FPS: {:.2f}
+        gameRenderer.printf(10, 10, Color::white, font, Rect2i(10, 10, 300, 300), R"(FPS: {:.2f}
 Polys: {} Tris : {} Ents : {} Spans : {} Clipped spans : {} Occupied rows : {}
 Leaf: {} ({}) Portals: {}
 
