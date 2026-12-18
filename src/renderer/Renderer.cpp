@@ -134,7 +134,7 @@ void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill,
 
             // Drawing
             stat.trisCount += rasterizer.drawColoredPolygon<false>(renderPoly, fillColor);
-            drawWireframe(renderPoly, Color(0, 0, 0));
+            drawWireframe(renderPoly, Color::black);
         }
         else
         {
@@ -151,7 +151,7 @@ void Renderer::drawFaces(const FacePtrList& faces, const Camera& cam, bool fill,
             // Drawing
             if (fill) {
                 stat.trisCount += rasterizer.drawColoredPolygon<false>(renderPoly, fillColor);
-                drawWireframe(renderPoly, Color(0, 0, 0));
+                drawWireframe(renderPoly, Color::black);
             }
             else {
                 stat.polyCount += rasterizer.drawPolygon<RasterMode::World, false>(renderPoly, surf, mipLevel, stat.clippedSpanCount, useSpanBuffer);

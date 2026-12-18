@@ -26,10 +26,16 @@ struct Rect2
 		x(x), y(y), w(w), h(h) {
 	}
 
+	Rect2() {
+		x = y = w = h = 0;
+	}
+
 	T x;
 	T y;
 	T w;
 	T h;
+
+	
 };
 
 using Rect2i = Rect2<int>;

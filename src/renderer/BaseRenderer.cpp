@@ -260,7 +260,7 @@ void BaseRenderer::drawLabels(const LabelList& labels, const Camera& cam)
     }
 }
 
-void BaseRenderer::drawWireframe(const Poly2D& poly, const Color& color)
+void BaseRenderer::drawWireframe(const Poly2D& poly, color_t color)
 {
     for (int edgeIdx = 0; edgeIdx < poly.getEdgeCount(); edgeIdx++) {
         const Edge2D& edge = poly.getEdge(edgeIdx);
@@ -269,7 +269,7 @@ void BaseRenderer::drawWireframe(const Poly2D& poly, const Color& color)
     }
 }
 
-void BaseRenderer::drawAABB(const Bounds::AABB2& aabb, const Color& color)
+void BaseRenderer::drawAABB(const Bounds::AABB2& aabb, color_t color)
 {
     Vec2 v00 = Vec2(aabb.min.x, aabb.min.y);
     Vec2 v01 = Vec2(aabb.min.x, aabb.max.y);
@@ -282,7 +282,7 @@ void BaseRenderer::drawAABB(const Bounds::AABB2& aabb, const Color& color)
     rasterizer.drawLine(v01, v00, color);
 }
 
-void BaseRenderer::setPixel(int x, int y, const Color& color)
+void BaseRenderer::setPixel(int x, int y, color_t color)
 {
     rasterizer.setPixel(x, y, color);
 }

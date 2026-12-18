@@ -19,13 +19,20 @@
 #include "ViewportClipper.h"
 #include "Rasterizer.h"
 #include "RenderEntity.h"
+#include "Canvas.h"
 
 class BaseRenderer
 {
 public:
     
-    BaseRenderer(size_t screenWidth, size_t screenHeight, float fov, float nearPlaneDistance, float farPlaneDistance, const Debug& debug)
-        : screenWidth(screenWidth), screenHeight(screenHeight), nearPlaneDistance(nearPlaneDistance), farPlaneDistance(farPlaneDistance), rasterizer(screenWidth, screenHeight, debug), viewport(0, screenWidth - 1, 0, screenHeight - 1), debug(debug)
+    BaseRenderer(int screenWidth, int screenHeight, float fov, float nearPlaneDistance, float farPlaneDistance, const Debug& debug)
+        : framebuffer(screenWidth, screenHeight),
+        canvas(framebuffer),
+        screenWidth(screenWidth), screenHeight(screenHeight),
+        nearPlaneDistance(nearPlaneDistance), farPlaneDistance(farPlaneDistance),
+        rasterizer(framebuffer, debug),
+        viewport(0, screenWidth, 0, screenHeight),
+        debug(debug)
     {
         screenCenter = Vec2(float(screenWidth) / 2, screenHeight / 2);
         focusDistance = screenCenter.x / tanf(Math::degToRad(fov) / 2);
@@ -35,25 +42,12 @@ public:
         this->pitchOffset = pitchOffset;
     }
 
-    int getScreenWidth() const {
-        return screenWidth;
-    }
-
-    int getScreenHeight() const {
-        return screenHeight;
-    }
-
-    Rasterizer& getRasterizer() {
+    inline Rasterizer& getRasterizer() {
         return rasterizer;
     }
 
-    Bounds::AABB2 getView() const {
-        Bounds::AABB2 view;
-        view.min.x = 0;
-        view.min.y = 0;
-        view.max.x = screenWidth - 1;
-        view.max.y = screenHeight - 1;
-        return view;
+    inline Canvas& getCanvas() {
+        return canvas;
     }
 
     void transformToWorld(Triangle3& tri, const Transform& tr) const;
@@ -83,10 +77,10 @@ public:
     const uint16_t* getFrameBuffer() const;
     
     void drawLabels(const LabelList& labels, const Camera& cam);
-    void drawWireframe(const Poly2D& poly, const Color& color);
-    void drawAABB(const Bounds::AABB2& aabb, const Color& color);
+    void drawWireframe(const Poly2D& poly, color_t color);
+    void drawAABB(const Bounds::AABB2& aabb, color_t color);
 
-    void setPixel(int x, int y, const Color& color);
+    void setPixel(int x, int y, color_t color);
 
     
     
@@ -99,6 +93,9 @@ private:
     float focusDistance;
     
     Viewport viewport;
+
+    Framebuffer framebuffer;
+    Canvas canvas;
 
     Clipper clipper;
     ViewportClipper viewportClipper;

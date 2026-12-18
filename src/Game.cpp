@@ -28,6 +28,7 @@
 #include "common/Geometry.h"
 #include "renderer/RenderEntity.h"
 #include "common/Timer.h"
+#include "renderer/Framebuffer.h"
 #include "gui/Console.h"
 
 #include "Refresh.h"
@@ -80,7 +81,7 @@ static Font font;
 
 bool pause = false;
 
-static Console console(gameRenderer.getRasterizer(), font);
+static Console console({font, Color::black, Color::white});
 
 SDLRefresh refresh(gameRenderer);
 
@@ -362,7 +363,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 
         if (pause) {
             gameRenderer.dimScreen(128);
-            console.draw();
+            console.draw(gameRenderer.getCanvas());
         }
 
         int leafIdx = BSP::getLeafIdx(map.tree, camera.position);
@@ -377,9 +378,10 @@ SDL_AppResult SDL_AppIterate(void* appstate)
             type = "Solid";
         }
 
+        TextStyle style{ font, Color::white, Color::black };
         
 
-        gameRenderer.printf(10, 10, Color::white, font, Rect2i(10, 10, 300, 300), R"(FPS: {:.2f}
+        gameRenderer.getCanvas().printf(10, 10, style, R"(FPS: {:.2f}
 Polys: {} Tris : {} Ents : {} Spans : {} Clipped spans : {} Occupied rows : {}
 Leaf: {} ({}) Portals: {}
 

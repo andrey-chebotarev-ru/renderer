@@ -1,0 +1,76 @@
+#pragma once
+
+#include <format>
+
+#include "common/Common.h"
+#include "common/Font.h"
+#include "common/Color.h"
+
+#include "Framebuffer.h"
+
+struct TextStyle
+{
+	const Font& font;
+
+	color_t color;
+	color_t outline;
+};
+
+class Canvas
+{
+public:
+
+	explicit Canvas(Framebuffer& framebuffer)
+		: framebuffer(framebuffer)
+	{
+		viewport = framebuffer.getViewport();
+	}
+
+    inline int getWidth() {
+        return framebuffer.width;
+    }
+
+    inline int getHeight() {
+        return framebuffer.height;
+    }
+
+	void setOrigin(int x, int y)
+	{
+		originX = x;
+		originY = y;
+	}
+
+	void setViewport(const Rect2i& viewport)
+	{
+		this->viewport = viewport;
+	}
+
+	Rect2i getVieport()
+	{
+		return viewport;
+	}
+
+    void drawHLine(int x, int y, int width, color_t color);
+    void drawVLine(int x, int y, int height, color_t color);
+
+    void drawRect(const Rect2i& rect, color_t color);
+    void drawFillRect(const Rect2i& rect, color_t color);
+
+    void drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font);
+
+    void drawText(const std::string& text, int x, int y, const TextStyle& style);
+
+	template<typename... Args>
+	void printf(int x, int y, const TextStyle& style, std::format_string<Args...> format, Args&&... args)
+	{
+		std::string text = std::format(format, std::forward<Args>(args)...);
+
+		drawText(text, x, y, style);
+	}
+
+private:
+
+	Framebuffer& framebuffer;
+	int originX = 0, originY = 0;
+	Rect2i viewport;
+};

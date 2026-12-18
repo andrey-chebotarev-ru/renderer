@@ -115,6 +115,12 @@
     <ClCompile Include="src\gui\Console.cpp">
       <Filter>gui</Filter>
     </ClCompile>
+    <ClCompile Include="src\renderer\Canvas.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="src\renderer\Framebuffer.cpp">
+      <Filter>renderer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\renderer\BSP.h">
@@ -229,5 +235,11 @@
       <Filter>gui</Filter>
     </ClInclude>
     <ClInclude Include="src\Refresh.h" />
+    <ClInclude Include="src\renderer\Canvas.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\renderer\Framebuffer.h">
+      <Filter>renderer</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

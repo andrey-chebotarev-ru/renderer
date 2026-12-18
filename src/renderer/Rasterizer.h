@@ -9,6 +9,7 @@
 #include "common/Font.h"
 
 #include "ViewportClipper.h"
+#include "Framebuffer.h"
 #include "SpanBuffer.h"
 
 constexpr size_t maxSpans = 200000;
@@ -59,36 +60,34 @@ class Rasterizer
 {
 public:
     
-    Rasterizer(size_t screenWidth, size_t screenHeight, const Debug& debug)
-        : screenWidth(screenWidth), screenHeight(screenHeight), debug(debug), spanBuffer(screenWidth, screenHeight),
-        worldSpans(regionCount, screenHeight),
-        opaqueSpans(regionCount, screenHeight),
-        maskedSpans(regionCount, screenHeight),
-        translucentSpans(regionCount, screenHeight)
+    Rasterizer(Framebuffer& framebuffer, const Debug& debug)
+        : debug(debug), framebuffer(framebuffer), spanBuffer(framebuffer.width, framebuffer.height),
+        worldSpans(regionCount, framebuffer.height),
+        opaqueSpans(regionCount, framebuffer.height),
+        maskedSpans(regionCount, framebuffer.height),
+        translucentSpans(regionCount, framebuffer.height)
     {
-        frameBuffer = static_cast<uint16_t*>(std::malloc(screenWidth * screenHeight * sizeof(uint16_t) + sizeof(uint16_t)));
-        zBuffer = static_cast<float*>(std::malloc(screenWidth * screenHeight * sizeof(float)));
+        zBuffer = static_cast<float*>(std::malloc(framebuffer.width * framebuffer.height * sizeof(float)));
     }
 
     ~Rasterizer()
     {
         std::free(zBuffer);
-        std::free(frameBuffer);
     }
 
     size_t getScreenWidth() {
-        return screenWidth;
+        return framebuffer.width;
     }
 
     size_t getScreenHeight() {
-        return screenHeight;
+        return framebuffer.height;
     }
 
     const uint16_t* getFrameBuffer() const;
 
     void clearBuffers();
 
-    void drawLine(const Vec2& vec1, const Vec2& vec2, const Color& color);
+    void drawLine(const Vec2& vec1, const Vec2& vec2, color_t color);
 
     template<bool depthTest>
     bool drawTriangle(Triangle2 tri, const CachedSurface& surf, uint8_t mipLevel);
@@ -102,19 +101,14 @@ public:
     template<bool depthTest>
     int drawColoredPolygon(const Poly2D& poly, const Color& fillColor);
 
-    void setPixel(uint32_t x, uint32_t y, const Color& color);
+    void setPixel(int x, int y, color_t color);
 
     template <InstructionSet iset>
     size_t rasterize();
 
     void dimScreen(uint8_t brightness);
    
-    void drawColoredRect(const Rect2i& rect, color_t color);
-
-    void drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font, const Rect2i& viewport);
-
-    void drawText(const std::string& text, int x, int y, color_t color, const Font& font, const Rect2i& viewport);
-    void drawText(const std::string& text, int x, int y, color_t color, const Font& font);
+    
 
     bool worldIsRasterized();
     size_t occupiedRowCount();
@@ -127,19 +121,15 @@ private:
     SpanList translucentSpans;
 
     ThreadPool pool = ThreadPool(threadCount);
-
-    // TODO: framebuffer struct
-    size_t screenWidth, screenHeight;
     
     SpanBuffer spanBuffer;
 
     static const float invTable[16];
     static const float mipScales[4];
     
-    uint16_t* frameBuffer = nullptr;
-    float* zBuffer = nullptr;
+    Framebuffer& framebuffer;
     
-    int pitch;
+    float* zBuffer = nullptr;
 
     Debug debug;
 

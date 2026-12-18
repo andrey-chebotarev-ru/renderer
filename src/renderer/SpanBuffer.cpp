@@ -14,7 +14,7 @@ void SpanBuffer::clear()
 	intervals.clear();
 
 	for (int rowIdx = 0; rowIdx < screenHeight; rowIdx++) {
-		rowHeads[rowIdx] = addInterval({ .x1 = 0, .x2 = (int)screenWidth - 1,  .nextIdx = invalidIdx });
+		rowHeads[rowIdx] = addInterval({ .x1 = 0, .x2 = (int)screenWidth,  .nextIdx = invalidIdx });
 	}
 
 	occupiedRowCount = 0;

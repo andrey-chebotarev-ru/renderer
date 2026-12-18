@@ -46,6 +46,7 @@ struct Font
 		const int tableSize = width * height;
 
 		for (int i = 0; i < tableSize; i++) {
+			
 			font.table[i] = palette[idxs[i] * 3];
 		}
 	}

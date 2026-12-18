@@ -49,7 +49,20 @@ const ColorLUT Color::generateLut(color_t src)
 		lut.table[i] = modulate(src, i);
 	}
 
+	lut.table[32] = Color::getOutlineColor(src);
+
 	lutMap[src] = lut;
 
 	return lut;
+}
+
+inline color_t Color::getOutlineColor(color_t color)
+{
+	int r = ((color >> 11) & 31) * 255 / 31;
+	int g = ((color >> 5) & 63) * 255 / 63;
+	int b = (color & 31) * 255 / 31;
+
+	int luminance = (77 * r + 150 * g + 29 * b) >> 8;
+
+	return luminance >= 128 ? 0x0000 : 0xFFFF;
 }
