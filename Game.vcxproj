@@ -191,6 +191,7 @@
     <ClCompile Include="src\common\Math.cpp" />
     <ClCompile Include="src\common\Model.cpp" />
     <ClCompile Include="src\common\Plane.cpp" />
+    <ClCompile Include="src\common\Rect.cpp" />
     <ClCompile Include="src\common\Surface.cpp" />
     <ClCompile Include="src\common\ThreadPool.cpp" />
     <ClCompile Include="src\common\Triangle.cpp" />
@@ -229,6 +230,7 @@
     <ClInclude Include="src\common\Math.h" />
     <ClInclude Include="src\common\Model.h" />
     <ClInclude Include="src\common\Plane.h" />
+    <ClInclude Include="src\common\Rect.h" />
     <ClInclude Include="src\common\Surface.h" />
     <ClInclude Include="src\common\Texture.h" />
     <ClInclude Include="src\common\ThreadPool.h" />

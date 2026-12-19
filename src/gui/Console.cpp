@@ -1,6 +1,173 @@
 #include "Console.h"
 
-static int calculateTextWidth(const std::string& text, const Font& font)
+
+
+
+
+void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
+{
+	// Вычисляем область в экранных координатах
+	absoluteRect.x = parentRect.x + localRect.x;
+	absoluteRect.y = parentRect.y + localRect.y;
+	absoluteRect.w = localRect.w;
+	absoluteRect.h = localRect.h;
+
+	// Вычисляем область внутреннего содержимого с учетом отступов
+	contentRect.x = absoluteRect.x + padding.left;
+	contentRect.y = absoluteRect.y + padding.top;
+	contentRect.w = std::max(0, absoluteRect.w - padding.left - padding.right);
+	contentRect.h = std::max(0, absoluteRect.h - padding.top - padding.bottom);
+
+	// Вычисляем область видимость виджета относительно родительской
+	visible = intersect(absoluteRect, parentViewport, widgetViewport);
+
+	// Вычисляем видимую область контента относительно области видимости виджете
+	contentVisible = visible && intersect(contentRect, widgetViewport, contentViewport);
+
+	// Вычисляем области дочерних элементов
+	for (auto& child : children) {
+		child->layout(contentRect, contentViewport);
+	}
+}
+
+void Widget::draw(Canvas canvas)
+{
+	if (!visible) {
+		return;
+	}
+
+	canvas.setOrigin(absoluteRect.x, absoluteRect.y);
+	canvas.setViewport(widgetViewport);
+
+	if (showBackground) {
+		drawBackround(canvas, absoluteRect.w, absoluteRect.h);
+	}
+	
+	if (showBorder) {
+		drawBorder(canvas, absoluteRect.w, absoluteRect.h);
+	}
+	
+	if (!contentVisible) {
+		return;
+	}
+
+	canvas.setOrigin(contentRect.x, contentRect.y);
+	canvas.setViewport(contentViewport);
+
+	drawContent(canvas, contentRect.w, contentRect.h);
+
+	for (auto& child : children) {
+		// Передача canvas по значению. Таким образом в текущем методе его параметры останутся неизменными
+		child->draw(canvas);
+	}
+}
+
+void Widget::drawBorder(Canvas& canvas, int width, int height)
+{
+	canvas.drawHLine(0, 0, width, border.color.top);
+	canvas.drawHLine(0, height - 1, width, border.color.bottom);
+	canvas.drawVLine(0, 0, height, border.color.left);
+	canvas.drawVLine(width - 1, 0, height, border.color.right);
+}
+
+void Widget::drawBackround(Canvas& canvas, int width, int height)
+{
+	if (showBackground) {
+		canvas.drawFillRect(Rect2i(0, 0, width, height), backgroundColor);
+	}
+}
+
+void Widget::drawContent(Canvas& canvas, int width, int height)
+{
+
+}
+
+void Widget::onMousePress(int x, int y, bool down)
+{
+
+}
+
+void Widget::addChild(int x, int y, Widget* widget)
+{
+	widget->parent = this;
+
+	widget->setPos(x, y);
+
+	children.push_back(widget);
+}
+
+void Widget::onEvent(int x, int y, bool down)
+{
+	onMousePress(x, y, down);
+
+	for (auto& child : children)
+	{
+		int x1 = child->absoluteRect.x;
+		int x2 = child->absoluteRect.x + child->absoluteRect.w;
+
+		int y1 = child->absoluteRect.y;
+		int y2 = child->absoluteRect.y + child->absoluteRect.h;
+
+		if (x > x1 && x < x2 && x < x2 && y < y2) {
+			child->onEvent(x, y, down);
+		}
+	}
+}
+
+/* ************** GUI Manager ************** */
+
+GUIManager::GUIManager()
+{
+	screen.showBorder = false;
+	screen.showBackground = false;
+}
+
+void GUIManager::addToScreen(int x, int y, Widget* widget)
+{
+	screen.addChild(x, y, widget);
+}
+
+void GUIManager::update(Canvas& canvas)
+{
+	Rect2i screenRect = canvas.getVieport();
+	
+	screen.setRect(screenRect);
+	screen.layout(screenRect, screenRect);
+
+	screen.draw(canvas);
+}
+
+void GUIManager::mousePress(int x, int y, bool down)
+{
+	screen.onEvent(x, y, down);
+}
+
+/* ************** Button ************** */
+
+void Button::drawContent(Canvas& canvas, int width, int height)
+{
+	int textWidth = calculateTextWidth(caption, textStyle.font);
+	int textHeight = textStyle.font.charHeight;
+
+	int centerX = width / 2;
+	int centerY = height / 2;
+
+	canvas.drawText(caption, centerX - textWidth / 2, centerY - textHeight / 2, textStyle);
+}
+
+void Button::onMousePress(int x, int y, bool down)
+{
+	if (down) {
+		border.setColor(borderColorDark, borderColorLight);
+	}
+	else {
+		border.setColor(borderColorLight, borderColorDark);
+	}
+}
+
+/* ************** Console ************** */
+
+int calculateTextWidth(const std::string& text, const Font& font)
 {
 	char* ptr = const_cast<char*>(text.data());
 
@@ -29,152 +196,7 @@ void Console::backspace()
 	}
 }
 
-// Старый код - будет удален
-/*
 void Console::draw(Canvas& canvas)
 {
-	const int windowWidth = 600;
-	const int windowHeight = 600;
-
-	const int inputMarginLeft = 25;
-	const int inputMarginRight = 25;
-	const int inputMarginBottom = 20;
-
-	const int inputWidth = windowWidth - (inputMarginLeft + inputMarginRight);
-	const int inputPaddingTop = 2;
-	const int inputPaddingBottom = 2;
-	const int inputPaddingLeft = 2;
-	const int inputPaddingRight = 2;
-	const int inputHeight = style.font.charHeight + inputPaddingTop + inputPaddingBottom;
-
-	int screenWidth = canvas.getWidth();
-	int screenHeight = canvas.getHeight();
-
-	int centerX = screenWidth / 2;
-	int centerY = screenHeight / 2;
-
-	int windowX = centerX - windowWidth / 2;
-	int windowY = centerY - windowHeight / 2;
-
-	Rect2i windowRect(windowX, windowY, windowWidth, windowHeight);
-
-	int inputX = windowX + inputMarginLeft;
-	int inputY = windowY + windowHeight - (inputMarginBottom + inputHeight);
-
-	canvas.drawFillRect(windowRect, Color::gray);
-
-	Rect2i inputRect(inputX, inputY, inputWidth, inputHeight);
-
-	canvas.drawFillRect(inputRect, Color::white);
-
-	int textWidth = calculateTextWidth(inputText, style.font);
-
-	int textX = inputX + inputPaddingLeft;
-	int textY = inputY + inputPaddingBottom;
-
-	if (textWidth > inputWidth - (inputPaddingLeft + inputPaddingRight)) {
-		int offset = textWidth - inputWidth;
-		textX -= offset + inputPaddingLeft + inputPaddingRight;
-	}
-
-	Rect2i clipRect = inputRect;
-
-	clipRect.x += inputPaddingLeft;
-	clipRect.w -= (inputPaddingLeft + inputPaddingRight);
-
-	bool showCaret = (Time::now() / 500) % 2 == 1;
-
-	canvas.drawRect(windowRect, Color::black);
-	canvas.drawRect(inputRect, Color::black);
-
-	canvas.drawText(showCaret ? inputText + '|' : inputText, textX, textY, style, clipRect);
-}
-*/
-
-// Перенести отсюда в более подходящее место
-bool intersect(Rect2i& rect1, Rect2i& rect2, Rect2i& intersection)
-{
-	struct {
-		int x1, y1;
-		int x2, y2;
-	} a, b;
-
-	a.x1 = rect1.x;
-	a.y1 = rect1.y;
-	a.x2 = rect1.x + rect1.w;
-	a.y2 = rect1.y + rect1.h;
-
-	b.x1 = rect2.x;
-	b.y1 = rect2.y;
-	b.x2 = rect2.x + rect2.w;
-	b.y2 = rect2.y + rect2.h;
-
-	if (a.x1 >= b.x2 || a.x2 <= b.x1 || a.y1 >= b.y2 || a.y2 <= b.y1) {
-		return false;
-	}
-
-	int x1 = std::max(a.x1, b.x1);
-	int x2 = std::min(a.x2, b.x2);
-
-	int y1 = std::max(a.y1, b.y1);
-	int y2 = std::min(a.y2, b.y2);
-
-	intersection.x = x1;
-	intersection.y = y1;
-	intersection.w = x2 - x1;
-	intersection.h = y2 - y1;
-
-	return true;
-}
-
-void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
-{
-	contentVisible = true;
-
-	// Вычисляем область в экранных координатах
-	absoluteRect.x = parentRect.x + localRect.x;
-	absoluteRect.y = parentRect.y + localRect.y;
-	absoluteRect.w = localRect.w;
-	absoluteRect.h = localRect.h;
-
-	// Вычисляем область внутреннего содержимого с учетом отступов
-	contentRect.x = absoluteRect.x + padding.left;
-	contentRect.y = absoluteRect.y + padding.top;
-	contentRect.w = absoluteRect.w - padding.left - padding.right;
-	contentRect.h = absoluteRect.h - padding.top - padding.bottom;
-
-	// Вычисляем видимую область - пересечение области содержимого с родительской областью видимости
-	if (!intersect(contentRect, parentViewport, viewport)) {
-		contentVisible = false; // Содержимое не видно
-		return;
-	}
-
-	// Вычисляем области дочерних элементов
-	for (auto& child : children) {
-		child->layout(contentRect, viewport);
-	}
-}
-
-void Widget::draw(Canvas canvas)
-{
-	if (!contentVisible) {
-		return;
-	}
-
-	canvas.setOrigin(contentRect.x, contentRect.y);
-	canvas.setViewport(viewport);
-
-	drawContent(canvas);
-
-	for (auto& child : children) {
-		// Передача canvas по значению. Таким образом в текущем методе его параметры останутся неизменными
-		child->draw(canvas);
-	}
-}
-
-void Widget::addChild(Widget* widget)
-{
-	widget->parent = this;
-
-	children.push_back(widget);
+	manager.update(canvas);
 }

@@ -37,7 +37,7 @@ inline color_t Color::modulate(color_t color, uint8_t light)
 	return rb | g;
 }
 
-const ColorLUT Color::generateLut(color_t src)
+const ColorLUT Color::generateLut(color_t src, color_t outline)
 {
 	if (auto it = lutMap.find(src); it != lutMap.end()) {
 		return it->second;
@@ -49,7 +49,7 @@ const ColorLUT Color::generateLut(color_t src)
 		lut.table[i] = modulate(src, i);
 	}
 
-	lut.table[32] = Color::getOutlineColor(src);
+	lut.table[32] = outline;
 
 	lutMap[src] = lut;
 

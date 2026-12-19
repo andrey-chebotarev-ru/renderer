@@ -190,6 +190,17 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
     case SDL_EVENT_TEXT_INPUT:
         console.input(event->text.text);
         break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        if (pause && event->button.button == SDL_BUTTON_LEFT) {
+            console.mousePress(event->button.x, event->button.y, true);
+        }
+        break;
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+        if (pause && event->button.button == SDL_BUTTON_LEFT) {
+            console.mousePress(event->button.x, event->button.y, false);
+        }
+        break;
+
     case SDL_EVENT_KEY_DOWN:
 
         if (pause) {
@@ -276,14 +287,6 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
         if (event->key.key == SDLK_A) {
             moveLeft = false;
         }
-        break;
-    case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (event->button.button == SDL_BUTTON_RIGHT) {
-        }
-        if (event->button.button == SDL_BUTTON_LEFT) {
-        }
-        break;
-    case SDL_EVENT_MOUSE_BUTTON_UP:
         break;
         
     case SDL_EVENT_MOUSE_MOTION:
@@ -378,7 +381,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
             type = "Solid";
         }
 
-        TextStyle style{ font, Color::white, Color::black };
+        TextStyle style{ font };
         
 
         gameRenderer.getCanvas().printf(10, 10, style, R"(FPS: {:.2f}

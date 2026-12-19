@@ -12,8 +12,8 @@ struct TextStyle
 {
 	const Font& font;
 
-	color_t color;
-	color_t outline;
+	color_t color = Color::white;
+	color_t outline = Color::black;
 };
 
 class Canvas

@@ -47,7 +47,7 @@ struct Color
 
     static inline pixel_t toRGB565(uint8_t r, uint8_t g, uint8_t b);
     static inline pixel_t modulate(color_t color, uint8_t light);
-    static const ColorLUT generateLut(color_t src);
+    static const ColorLUT generateLut(color_t src, color_t outline);
     static inline color_t getOutlineColor(color_t color);
 };
 

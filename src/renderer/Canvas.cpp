@@ -131,7 +131,7 @@ void Canvas::drawText(const std::string& text, int x, int y, const TextStyle& st
     int offsetX = x;
     int offsetY = y;
 
-    ColorLUT lut = Color::generateLut(style.color);
+    ColorLUT lut = Color::generateLut(style.color, style.outline);
 
     for (uint8_t c : text) {
 

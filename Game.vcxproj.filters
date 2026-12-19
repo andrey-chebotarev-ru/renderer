@@ -121,6 +121,9 @@
     <ClCompile Include="src\renderer\Framebuffer.cpp">
       <Filter>renderer</Filter>
     </ClCompile>
+    <ClCompile Include="src\common\Rect.cpp">
+      <Filter>common</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\renderer\BSP.h">
@@ -240,6 +243,9 @@
     </ClInclude>
     <ClInclude Include="src\renderer\Framebuffer.h">
       <Filter>renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="src\common\Rect.h">
+      <Filter>common</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

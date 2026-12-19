@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/Common.h"
+#include "common/Rect.h"
 
 struct Framebuffer
 {
