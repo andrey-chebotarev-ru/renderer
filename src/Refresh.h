@@ -46,7 +46,7 @@ public:
 
             }
             else {
-                setWindowFullscreen();
+                setWindowFullscreen(w, h);
                 vidmode16 = false;
             }
         }
@@ -207,9 +207,32 @@ public:
         }
     }
 
-    bool setWindowFullscreen()
+    bool setWindowFullscreen(int w, int h)
     {
-        return SDL_SetWindowFullscreen(sdlWindow, true);
+        auto display = SDL_GetDisplayForWindow(sdlWindow);
+
+        int count = 0;
+        auto modes = SDL_GetFullscreenDisplayModes(display, &count);
+
+        bool success = false;
+
+        for (int i = 0; i < count; i++) {
+
+            auto mode = modes[i];
+
+            if (mode->w == w && mode->h == h) {
+                success =
+                    SDL_SetWindowFullscreenMode(sdlWindow, mode) &&
+                    SDL_SetWindowFullscreen(sdlWindow, true) &&
+                    SDL_SyncWindow(sdlWindow);
+
+                break;
+            }
+        }
+
+        SDL_free(modes);
+
+        return success;
     }
 
     void printVideoModes16(SDL_Window* window)

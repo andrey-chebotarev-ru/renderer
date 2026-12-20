@@ -124,6 +124,18 @@
     <ClCompile Include="src\common\Rect.cpp">
       <Filter>common</Filter>
     </ClCompile>
+    <ClCompile Include="src\gui\Button.cpp">
+      <Filter>gui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gui\GuiManager.cpp">
+      <Filter>gui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gui\Widget.cpp">
+      <Filter>gui</Filter>
+    </ClCompile>
+    <ClCompile Include="src\gui\Window.cpp">
+      <Filter>gui</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\renderer\BSP.h">
@@ -246,6 +258,18 @@
     </ClInclude>
     <ClInclude Include="src\common\Rect.h">
       <Filter>common</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gui\Button.h">
+      <Filter>gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gui\GuiManager.h">
+      <Filter>gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gui\Widget.h">
+      <Filter>gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gui\Window.h">
+      <Filter>gui</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

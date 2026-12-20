@@ -192,12 +192,12 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (pause && event->button.button == SDL_BUTTON_LEFT) {
-            console.mousePress(event->button.x, event->button.y, true);
+            console.getManager().mouseEvent(event->button.x, event->button.y, true);
         }
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (pause && event->button.button == SDL_BUTTON_LEFT) {
-            console.mousePress(event->button.x, event->button.y, false);
+            console.getManager().mouseEvent(event->button.x, event->button.y, false);
         }
         break;
 
@@ -365,8 +365,10 @@ SDL_AppResult SDL_AppIterate(void* appstate)
         renderStat = gameRenderer.drawScene(camera, renderOpts, iset[currentISet % iset.size()]);
 
         if (pause) {
+            float mouseX, mouseY;
+            SDL_GetMouseState(&mouseX, &mouseY);
             gameRenderer.dimScreen(128);
-            console.draw(gameRenderer.getCanvas());
+            console.update(gameRenderer.getCanvas(), mouseX, mouseY);
         }
 
         int leafIdx = BSP::getLeafIdx(map.tree, camera.position);
