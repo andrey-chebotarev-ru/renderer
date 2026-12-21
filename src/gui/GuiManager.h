@@ -1,13 +1,18 @@
 #pragma once
 
+
+
 #include "Widget.h"
+#include "Window.h"
 
 class GUIManager
 {
 public:
 
+	explicit GUIManager(const Font& font);
+
 	// Выбранный мышью виджет
-	struct SelectedWidget
+	struct CapturedWidget
 	{
 		Widget* widget = nullptr;
 
@@ -18,11 +23,28 @@ public:
 		};
 
 		State state = UP;
+
+		int offsetX = 0;
+		int offsetY = 0;
 	};
 
-	explicit GUIManager();
+	template<typename T, typename... Args>
+	T* createWindow(Args&&... args)
+	{
+		static_assert(std::is_base_of_v<Window, T>);
 
-	void addToScreen(int x, int y, Widget* widget);
+		auto window = std::make_unique<T>(
+			std::forward<Args>(args)...
+		);
+
+		T* ptr = window.get();
+
+		windows.push_back(std::move(window));
+
+		currentWindow = ptr;
+
+		return ptr;
+	}
 
 	void mouseEvent(int x, int y, bool down);
 
@@ -30,7 +52,11 @@ public:
 
 private:
 
-	SelectedWidget selectedWidget;
+	CapturedWidget capturedWidget;
 
-	Widget screen;
+	const Font& font;
+
+	Window* currentWindow = nullptr;
+
+	std::vector<std::unique_ptr<Window>> windows;
 };

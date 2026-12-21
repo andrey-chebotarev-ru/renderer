@@ -43,7 +43,7 @@ struct Border
 	Insets<color_t> color;
 
 	explicit Border()
-		: size(1), color(Color::black) {
+		: size(0), color(Color::black) {
 	}
 
 	void setColor(color_t topLeft, color_t bottomRight)
@@ -61,14 +61,29 @@ struct Border
 		this->color.top = color;
 		this->color.bottom = color;
 	}
+
+	void setSize(int size)
+	{
+		this->size.left = size;
+		this->size.right = size;
+		this->size.top = size;
+		this->size.bottom = size;
+	}
+};
+
+enum class WidgetType
+{
+	Default,
+	WindowHeader,
+	Button,
 };
 
 class Widget
 {
 public:
 
-	explicit Widget()
-		: margin(0), padding(0) {
+	explicit Widget(WidgetType type = WidgetType::Default)
+		: margin(0), padding(0), type(type) {
 	}
 
 	void setRect(const Rect2i& rect) {
@@ -81,10 +96,18 @@ public:
 		localRect.y = y;
 	}
 
+	Rect2i getRect() {
+		return localRect;
+	}
+
 	void setSize(int width, int height)
 	{
 		localRect.w = width;
 		localRect.h = height;
+	}
+
+	WidgetType getType() {
+		return type;
 	}
 
 	void layout(Rect2i parentRect, Rect2i parentViewport);
@@ -112,11 +135,8 @@ public:
 
 	color_t backgroundColor = Color::white;
 
-	bool showBorder = true;
 	bool showBackground = true;
-
-
-	
+	bool mouseTransparent = false;
 
 protected:
 
@@ -131,7 +151,9 @@ private:
 	Rect2i localRect;
 
 	Rect2i absoluteRect;
+	Rect2i clientRect;
 	Rect2i contentRect;
+
 	Rect2i widgetViewport;
 	Rect2i contentViewport;
 
@@ -141,4 +163,6 @@ private:
 	bool contentVisible = true;
 
 	std::vector<Widget*> children;
+
+	WidgetType type;
 };

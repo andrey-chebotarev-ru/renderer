@@ -45,9 +45,13 @@ struct Color
 
     static std::unordered_map<color_t, ColorLUT> lutMap;
 
-    static inline pixel_t toRGB565(uint8_t r, uint8_t g, uint8_t b);
+    
     static inline pixel_t modulate(color_t color, uint8_t light);
     static const ColorLUT generateLut(color_t src, color_t outline);
     static inline color_t getOutlineColor(color_t color);
+    static inline pixel_t packRGB888(uint8_t r, uint8_t g, uint8_t b);
+    static inline pixel_t packRGB565(uint8_t r, uint8_t g, uint8_t b);
+    static inline void unpack(color_t src, uint8_t& r, uint8_t& g, uint8_t& b);
+    static color_t lerp(color_t a, color_t b, float t);
 };
 

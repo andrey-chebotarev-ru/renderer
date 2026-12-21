@@ -16,6 +16,12 @@ struct TextStyle
 	color_t outline = Color::black;
 };
 
+enum class GradientDirection
+{
+	Horizontal,
+	Vertical
+};
+
 class Canvas
 {
 public:
@@ -51,10 +57,14 @@ public:
 	}
 
     void drawHLine(int x, int y, int width, color_t color);
+	void drawHLine(int x, int y, int width, int thickness, color_t color);
+
     void drawVLine(int x, int y, int height, color_t color);
+    void drawVLine(int x, int y, int height, int thickness, color_t color);
 
     void drawRect(const Rect2i& rect, color_t color);
     void drawFillRect(const Rect2i& rect, color_t color);
+    void drawGradientRect(const Rect2i& rect, color_t startColor, color_t endColor, GradientDirection direction);
 
     void drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font);
 

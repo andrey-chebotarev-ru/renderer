@@ -6,9 +6,10 @@ class WindowHeader : public Widget
 {
 public:
 
-	explicit WindowHeader(const TextStyle& textStyle);
-
-	void setTitle(const std::string& title);
+	explicit WindowHeader(const Font& font);
+	
+	bool active = true;
+	std::string title = "";
 
 protected:
 
@@ -16,8 +17,7 @@ protected:
 
 private:
 
-	std::string title;
-	TextStyle textStyle;
+	const Font& font;
 };
 
 class WindowContent : public Widget
@@ -27,17 +27,47 @@ public:
 	explicit WindowContent();
 };
 
-class Window : public Widget
+class WindowRoot : public Widget
 {
 public:
 
-	explicit Window(int width, int height, const TextStyle& textStyle);
+	explicit WindowRoot(int width, int height);
+};
 
-	void setTitle(const std::string& title);
-	
+class Window
+{
+public:
+
+	explicit Window(int width, int height, const Font& font);
+
+	virtual ~Window() = default;
+
+	void setTitle(const std::string& title) {
+		header.title = title;
+	}
+
+	void setActive(bool active) {
+		header.active = active;
+	}
+
+	void setPos(int x, int y) {
+		root.setPos(x, y);
+	}
+
+	Rect2i getRect() {
+		return root.getRect();
+	}
+
+	void layout(const Rect2i& screenRect);
+	void draw(Canvas& canvas);
+
+	Widget* get(int x, int y);
+
 	void addWidget(int x, int y, Widget* widget);
 
 private:
+
+	WindowRoot root;
 
 	WindowHeader header;
 	WindowContent content;

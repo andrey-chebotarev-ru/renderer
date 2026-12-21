@@ -10,28 +10,20 @@
 #include "Window.h"
 #include "Button.h"
 
-class Console
+class ConsoleWindow : public Window
 {
 public:
 
-	explicit Console(TextStyle style);
-
-	GUIManager& getManager() {
-		return manager;
-	}
+	explicit ConsoleWindow(const Font& font);
 
 	void input(const std::string& text);
 	void backspace();
-	void update(Canvas& canvas, int mouseX, int mouseY);
 
 private:
 
-	const TextStyle style;
+	const Font& font;
 
 	std::string inputText;
 
-	GUIManager manager;
-
-	Window window;
 	Button buttons[2];
 };

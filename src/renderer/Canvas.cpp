@@ -25,6 +25,16 @@ void Canvas::drawHLine(int posX, int posY, int width, color_t color)
     }
 }
 
+void Canvas::drawHLine(int posX, int posY, int width, int thickness, color_t color)
+{
+    if (thickness == 1) {
+        drawHLine(posX, posY, width, color);
+    }
+    else {
+        drawFillRect(Rect2i(posX, posY, width, thickness), color);
+    }
+}
+
 void Canvas::drawVLine(int posX, int posY, int height, color_t color)
 {
     posX += originX;
@@ -48,6 +58,16 @@ void Canvas::drawVLine(int posX, int posY, int height, color_t color)
     for (int y = 0; y < lineHeight; y++) {
         framebuffer.pixels[offset] = color;
         offset += framebuffer.stride;
+    }
+}
+
+void Canvas::drawVLine(int posX, int posY, int height, int thickness, color_t color)
+{
+    if (thickness == 1) {
+        drawVLine(posX, posY, height, color);
+    }
+    else {
+        drawFillRect(Rect2i(posX, posY, thickness, height), color);
     }
 }
 
@@ -84,6 +104,24 @@ void Canvas::drawFillRect(const Rect2i& rect, color_t color)
 
         for (int x = 0; x < rectWidth; x++) {
             fbPtr[x] = color;
+        }
+    }
+}
+
+void Canvas::drawGradientRect(const Rect2i& rect, color_t startColor, color_t endColor, GradientDirection direction)
+{
+    if (direction == GradientDirection::Horizontal) {
+        const float step = 1.0f / std::max(1, rect.w - 1);
+
+        for (int x = 0; x < rect.w; x++) {
+            drawVLine(rect.x + x, rect.y, rect.h, Color::lerp(startColor, endColor, step * x));
+        }
+    }
+    else {
+        const float step = 1.0f / std::max(1, rect.h - 1);
+
+        for (int y = 0; y < rect.h; y++) {
+            drawVLine(rect.x, rect.y + y, rect.w, Color::lerp(startColor, endColor, step * y));
         }
     }
 }

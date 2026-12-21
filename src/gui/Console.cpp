@@ -1,32 +1,31 @@
 #include "Console.h"
 #include "common/Debug.h"
 
-Console::Console(TextStyle style)
-	: style(style), buttons{ { style },{ style } }, window(600, 500, style)
+ConsoleWindow::ConsoleWindow(const Font& font)
+	: buttons{ { font },{ font } }, Window(600, 600, font), font(font)
 {
-	manager.addToScreen(300, 100, &window);
-
 	buttons[0].setSize(100, 40);
 	buttons[0].caption = "Button 1";
 
-	buttons[0].onClick = []() {
-		Debug::print("Button 1 click");
+	buttons[0].onClick = [&]() {
+		setActive(true);
 		};
 
 	buttons[1].setSize(100, 40);
 	buttons[1].caption = "Button 2";
 
-	buttons[1].onClick = []() {
-		Debug::print("Button 2 click");
+	buttons[1].onClick = [&]() {
+		setActive(false);
 		};
 
-	window.setTitle("First window");
+	setTitle("First window");
+	setActive(true);
 
-	window.addWidget(100, 150, &buttons[0]);
-	window.addWidget(230, 150, &buttons[1]);
+	addWidget(100, 150, &buttons[0]);
+	addWidget(230, 150, &buttons[1]);
 }
 
-void Console::input(const std::string& text)
+void ConsoleWindow::input(const std::string& text)
 {
 	for (unsigned char ch : text) {
 		if (ch >= 32 && ch <= 126) {
@@ -35,14 +34,9 @@ void Console::input(const std::string& text)
 	}
 }
 
-void Console::backspace()
+void ConsoleWindow::backspace()
 {
 	if (!inputText.empty()) {
 		inputText.pop_back();
 	}
-}
-
-void Console::update(Canvas& canvas, int mouseX, int mouseY)
-{
-	manager.update(canvas, mouseX, mouseY);
 }

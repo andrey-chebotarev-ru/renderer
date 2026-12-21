@@ -6,12 +6,12 @@ class Button : public Widget
 {
 public:
 
-	Button(const TextStyle& textStyle);
+	Button(const Font& font);
 	
 	void onMouseButtonDown(int x, int y) override;
 	void onMouseButtonUp(int x, int y) override;
 
-	std::string caption;
+	std::string caption = "";
 
 protected:
 
@@ -19,5 +19,5 @@ protected:
 	
 private:
 
-	TextStyle textStyle;
+	const Font& font;
 };

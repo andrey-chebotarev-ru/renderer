@@ -81,7 +81,8 @@ static Font font;
 
 bool pause = false;
 
-static Console console({font, Color::black, Color::white});
+static ConsoleWindow* consoleWindow = nullptr;
+static GUIManager guiManager(font);
 
 SDLRefresh refresh(gameRenderer);
 
@@ -160,6 +161,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         isetName.push_back("AVX2");
     }
 
+    consoleWindow = guiManager.createWindow<ConsoleWindow>(font);
+
     return SDL_APP_CONTINUE;  /* carry on with the program! */
 }
 
@@ -188,16 +191,16 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
     case SDL_EVENT_QUIT:
         return SDL_APP_SUCCESS;
     case SDL_EVENT_TEXT_INPUT:
-        console.input(event->text.text);
+        //consoleWindow.input(event->text.text);
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (pause && event->button.button == SDL_BUTTON_LEFT) {
-            console.getManager().mouseEvent(event->button.x, event->button.y, true);
+            guiManager.mouseEvent(event->button.x, event->button.y, true);
         }
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (pause && event->button.button == SDL_BUTTON_LEFT) {
-            console.getManager().mouseEvent(event->button.x, event->button.y, false);
+            guiManager.mouseEvent(event->button.x, event->button.y, false);
         }
         break;
 
@@ -205,7 +208,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
         if (pause) {
             if (event->key.key == SDLK_BACKSPACE) {
-                console.backspace();
+                //consoleWindow.backspace();
             }
 
             if (event->key.key == SDLK_ESCAPE || event->key.key == SDLK_TAB) {
@@ -368,7 +371,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
             float mouseX, mouseY;
             SDL_GetMouseState(&mouseX, &mouseY);
             gameRenderer.dimScreen(128);
-            console.update(gameRenderer.getCanvas(), mouseX, mouseY);
+            guiManager.update(gameRenderer.getCanvas(), mouseX, mouseY);
         }
 
         int leafIdx = BSP::getLeafIdx(map.tree, camera.position);

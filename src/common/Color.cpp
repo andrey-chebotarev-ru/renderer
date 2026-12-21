@@ -19,10 +19,7 @@ Color::Color()
 	a = 255;
 }
 
-inline color_t Color::toRGB565(uint8_t r, uint8_t g, uint8_t b)
-{
-	return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
-}
+
 
 inline color_t Color::modulate(color_t color, uint8_t light)
 {
@@ -65,4 +62,39 @@ inline color_t Color::getOutlineColor(color_t color)
 	int luminance = (77 * r + 150 * g + 29 * b) >> 8;
 
 	return luminance >= 128 ? 0x0000 : 0xFFFF;
+}
+
+//  R G B 888 -> RGB565
+inline color_t Color::packRGB888(uint8_t r, uint8_t g, uint8_t b)
+{
+	return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
+}
+
+// R G B 565 -> RGB565
+inline color_t Color::packRGB565(uint8_t r, uint8_t g, uint8_t b)
+{
+	return ((r << 11) | (g << 5) | b);
+}
+
+
+inline void Color::unpack(color_t src, uint8_t& r, uint8_t& g, uint8_t& b)
+{
+	r = (src >> 11) & 31;
+	g = (src >> 5) & 63;
+	b = src & 31;
+}
+
+color_t Color::lerp(color_t startColor, color_t endColor, float t)
+{
+	uint8_t r1, g1, b1;
+	uint8_t r2, g2, b2;
+
+	unpack(startColor, r1, g1, b1);
+	unpack(endColor, r2, g2, b2);
+
+	uint8_t r = r1 + (r2 - r1) * t + 0.5f;
+	uint8_t g = g1 + (g2 - g1) * t + 0.5f;
+	uint8_t b = b1 + (b2 - b1) * t + 0.5f;
+
+	return packRGB565(r, g, b);
 }

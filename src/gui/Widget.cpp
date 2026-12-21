@@ -3,12 +3,10 @@
 
 int calculateTextWidth(const std::string& text, const Font& font)
 {
-	char* ptr = const_cast<char*>(text.data());
-
 	int width = 0;
 
-	for (int i = 0; i < text.length(); i++) {
-		width += font.chars[*ptr++].width;
+	for (uint8_t ch : text) {
+		width += font.chars[ch].width;
 	}
 
 	return width + font.chars['|'].width;
@@ -22,17 +20,27 @@ void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
 	absoluteRect.w = localRect.w;
 	absoluteRect.h = localRect.h;
 
+	// Вычисляем область внутреннего содержимого с учетом рамки
+	clientRect.x = absoluteRect.x + border.size.left;
+	clientRect.y = absoluteRect.y + border.size.top;
+	clientRect.w = std::max(0, absoluteRect.w - border.size.left - border.size.right);
+	clientRect.h = std::max(0, absoluteRect.h - border.size.top - border.size.bottom);
+
 	// Вычисляем область внутреннего содержимого с учетом отступов
-	contentRect.x = absoluteRect.x + padding.left;
-	contentRect.y = absoluteRect.y + padding.top;
-	contentRect.w = std::max(0, absoluteRect.w - padding.left - padding.right);
-	contentRect.h = std::max(0, absoluteRect.h - padding.top - padding.bottom);
+	contentRect.x = clientRect.x + padding.left;
+	contentRect.y = clientRect.y + padding.top;
+	contentRect.w = std::max(0, clientRect.w - padding.left - padding.right);
+	contentRect.h = std::max(0, clientRect.h - padding.top - padding.bottom);
 
 	// Вычисляем область видимость виджета относительно родительской
 	visible = intersect(absoluteRect, parentViewport, widgetViewport);
 
 	// Вычисляем видимую область контента относительно области видимости виджете
 	contentVisible = visible && intersect(contentRect, widgetViewport, contentViewport);
+
+	if (!contentVisible) {
+		contentViewport = Rect2i(0, 0, 0, 0);
+	}
 
 	// Вычисляем области дочерних элементов
 	for (auto& child : children) {
@@ -49,12 +57,14 @@ void Widget::draw(Canvas canvas)
 	canvas.setOrigin(absoluteRect.x, absoluteRect.y);
 	canvas.setViewport(widgetViewport);
 
-	if (showBackground) {
-		drawBackground(canvas, absoluteRect.w, absoluteRect.h);
-	}
+	drawBorder(canvas, absoluteRect.w, absoluteRect.h);
 
-	if (showBorder) {
-		drawBorder(canvas, absoluteRect.w, absoluteRect.h);
+	if (showBackground) {
+		
+		canvas.setOrigin(clientRect.x, clientRect.y);
+		canvas.setViewport(widgetViewport);
+
+		drawBackground(canvas, clientRect.w, clientRect.h);
 	}
 
 	if (!contentVisible) {
@@ -74,17 +84,26 @@ void Widget::draw(Canvas canvas)
 
 void Widget::drawBorder(Canvas& canvas, int width, int height)
 {
-	canvas.drawHLine(0, 0, width, border.color.top);
-	canvas.drawHLine(0, height - 1, width, border.color.bottom);
-	canvas.drawVLine(0, 0, height, border.color.left);
-	canvas.drawVLine(width - 1, 0, height, border.color.right);
+	if (border.size.top > 0) {
+		canvas.drawHLine(0, 0, width, border.size.top, border.color.top);
+	}
+
+	if (border.size.bottom > 0) {
+		canvas.drawHLine(0, height - border.size.bottom, width, border.size.bottom, border.color.bottom);
+	}
+	
+	if (border.size.right > 0) {
+		canvas.drawVLine(0, 0, height, border.size.left, border.color.left);
+	}
+	
+	if (border.size.left > 0) {
+		canvas.drawVLine(width - border.size.right, 0, height, border.size.right, border.color.right);
+	}
 }
 
 void Widget::drawBackground(Canvas& canvas, int width, int height)
 {
-	if (showBackground) {
-		canvas.drawFillRect(Rect2i(0, 0, width, height), backgroundColor);
-	}
+	canvas.drawFillRect(Rect2i(0, 0, width, height), backgroundColor);
 }
 
 void Widget::drawContent(Canvas& canvas, int width, int height)
@@ -118,11 +137,6 @@ Widget* Widget::get(int x, int y)
 		return nullptr;
 	}
 
-	// Нет дочерних элементов - возвращаем текущий виджет
-	if (children.size() == 0) {
-		return this;
-	}
-
 	// Рекурсивно проверяем дочерние виджеты и возвращаем первое совпадение
 	for (auto child : children) {
 		Widget* w = child->get(x, y);
@@ -133,16 +147,16 @@ Widget* Widget::get(int x, int y)
 	}
 
 	// Ни один из дочерних виджетов не прошел проверку - возвращаем текущий виджет
-	return this;
+	return (mouseTransparent ? nullptr : this);
 }
 
 bool Widget::checkPoint(int x, int y)
 {
-	int x1 = absoluteRect.x;
-	int x2 = absoluteRect.x + absoluteRect.w;
+	int x1 = widgetViewport.x;
+	int x2 = widgetViewport.x + widgetViewport.w;
 
-	int y1 = absoluteRect.y;
-	int y2 = absoluteRect.y + absoluteRect.h;
+	int y1 = widgetViewport.y;
+	int y2 = widgetViewport.y + widgetViewport.h;
 
-	return (x > x1 && x < x2 && y > y1 && y < y2);
+	return (x >= x1 && x < x2 && y >= y1 && y < y2);
 }
