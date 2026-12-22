@@ -3,7 +3,7 @@
 
 
 #include "Widget.h"
-#include "Window.h"
+#include "WindowManager.h"
 
 class GUIManager
 {
@@ -31,19 +31,9 @@ public:
 	template<typename T, typename... Args>
 	T* createWindow(Args&&... args)
 	{
-		static_assert(std::is_base_of_v<Window, T>);
-
-		auto window = std::make_unique<T>(
+		return windowManager.create<T>(
 			std::forward<Args>(args)...
 		);
-
-		T* ptr = window.get();
-
-		windows.push_back(std::move(window));
-
-		currentWindow = ptr;
-
-		return ptr;
 	}
 
 	void mouseEvent(int x, int y, bool down);
@@ -52,11 +42,10 @@ public:
 
 private:
 
+	WindowManager windowManager;
 	CapturedWidget capturedWidget;
-
-	const Font& font;
 
 	Window* currentWindow = nullptr;
 
-	std::vector<std::unique_ptr<Window>> windows;
+	const Font& font;
 };

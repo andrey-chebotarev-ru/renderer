@@ -54,6 +54,10 @@ public:
 		root.setPos(x, y);
 	}
 
+	std::string getTitle() {
+		return header.title;
+	}
+
 	Rect2i getRect() {
 		return root.getRect();
 	}

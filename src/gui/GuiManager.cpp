@@ -9,19 +9,15 @@ GUIManager::GUIManager(const Font& font)
 
 void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 {
-	Rect2i screenRect = canvas.getVieport();
-
-	for (auto& window : windows) {
-		window.get()->layout(screenRect);
-	}
+	windowManager.layout(canvas);
 
 	Widget* w = capturedWidget.widget;
 
 	if (w != nullptr) {
 
-		if (w->getType() == WidgetType::WindowHeader && currentWindow != nullptr)
-		{
-			currentWindow->setPos(mouseX - capturedWidget.offsetX, mouseY - capturedWidget.offsetY);
+		// Захватили заголовок окна
+		if (w->getType() == WidgetType::WindowHeader && currentWindow != nullptr) {
+			currentWindow->setPos(mouseX + capturedWidget.offsetX, mouseY + capturedWidget.offsetY);
 		}
 		else {
 			if (w->checkPoint(mouseX, mouseY)) {
@@ -39,23 +35,23 @@ void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 				}
 			}
 		}
-		
 	}
 
-	for (auto& window : windows) {
-		window.get()->draw(canvas);
-	}
+	windowManager.draw(canvas);
 }
 
 // Пока без излишеств
 void GUIManager::mouseEvent(int x, int y, bool down)
 {
-	if (currentWindow == nullptr) {
-		return;
-	}
-
 	if (down) {
-		// При нажатии фиксируем виджет и посылаем ему событие нажатия
+		
+		currentWindow = windowManager.activate(x, y);
+
+		if (currentWindow == nullptr) {
+			return;
+		}
+
+		// Находим конкретный виджет и посылаем ему событие нажатия
 		Widget* w = currentWindow->get(x, y);
 
 		if (w != nullptr) {
@@ -66,8 +62,8 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 
 			Rect2i rect = currentWindow->getRect();
 
-			capturedWidget.offsetX = x - rect.x;
-			capturedWidget.offsetY = y - rect.y;
+			capturedWidget.offsetX = rect.x - x;
+			capturedWidget.offsetY = rect.y - y;
 		}
 	}
 	else {

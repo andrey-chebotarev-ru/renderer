@@ -5,8 +5,6 @@
 #include <stdio.h>
 #include <conio.h>
 
-#include <windows.h>
-
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
@@ -29,7 +27,8 @@
 #include "renderer/RenderEntity.h"
 #include "common/Timer.h"
 #include "renderer/Framebuffer.h"
-#include "gui/Console.h"
+#include "gui/ConsoleWindow.h"
+#include "gui/MessageBox.h"
 
 #include "Refresh.h"
 
@@ -82,6 +81,8 @@ static Font font;
 bool pause = false;
 
 static ConsoleWindow* consoleWindow = nullptr;
+static MessageBox* messageBox = nullptr;
+
 static GUIManager guiManager(font);
 
 SDLRefresh refresh(gameRenderer);
@@ -162,6 +163,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
     }
 
     consoleWindow = guiManager.createWindow<ConsoleWindow>(font);
+    messageBox = guiManager.createWindow<MessageBox>(font, "Test", "Test");
 
     return SDL_APP_CONTINUE;  /* carry on with the program! */
 }

@@ -51,7 +51,7 @@ public:
 		this->viewport = viewport;
 	}
 
-	Rect2i getVieport()
+	Rect2i getViewport()
 	{
 		return viewport;
 	}

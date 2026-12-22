@@ -1,4 +1,4 @@
-#include "Console.h"
+#include "ConsoleWindow.h"
 #include "common/Debug.h"
 
 ConsoleWindow::ConsoleWindow(const Font& font)
@@ -19,7 +19,6 @@ ConsoleWindow::ConsoleWindow(const Font& font)
 		};
 
 	setTitle("First window");
-	setActive(true);
 
 	addWidget(100, 150, &buttons[0]);
 	addWidget(230, 150, &buttons[1]);
