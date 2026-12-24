@@ -1,4 +1,5 @@
 #include "Window.h"
+#include "GuiManager.h"
 
 WindowHeader::WindowHeader(const Font& font)
 	: font(font), Widget(WidgetType::WindowHeader)
@@ -40,10 +41,19 @@ WindowRoot::WindowRoot(int width, int height)
 	border.setSize(1);
 }
 
-Window::Window(int width, int height, const Font& font)
-	: header(font), root(width, height)
+Window::Window(int width, int height, GUIManager& guiManager, const Font& font)
+	: guiManager(guiManager), header(font), root(width, height), font(font), closeButton(font)
 {
+	closeButton.setSize(20, 20);
+	closeButton.caption = "x";
+
+	closeButton.onClick = [&]()
+		{
+			this->close();
+		};
+
 	header.setSize(width, headerHeight);
+	header.addChild(5, 0, &closeButton, HAlignment::Right, VAlignment::Center);
 
 	root.addChild(0, 0, &header);
 
@@ -62,12 +72,32 @@ void Window::draw(Canvas& canvas)
 	root.draw(canvas);
 }
 
-Widget* Window::get(int x, int y)
+Widget* Window::hitTest(int x, int y)
 {
-	return root.get(x, y);
+	return root.hitTest(x, y);
 }
 
-void Window::addWidget(int x, int y, Widget* widget)
+void Window::addWidget(int x, int y, Widget* widget, HAlignment hAlign, VAlignment vAlign)
 {
-	content.addChild(x, y, widget);
+	content.addChild(x, y, widget, hAlign, vAlign);
+}
+
+bool Window::close()
+{
+	return guiManager.closeWindow(this);
+}
+
+void Window::onShow()
+{
+
+}
+
+void Window::onHide()
+{
+
+}
+
+void Window::onClose()
+{
+
 }

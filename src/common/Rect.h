@@ -13,6 +13,16 @@ struct Rect2
 		x = y = w = h = 0;
 	}
 
+	bool pointInside(T x, T y) const
+	{
+		const T x1 = this->x;
+		const T x2 = this->x + this->w;
+		const T y1 = this->y;
+		const T y2 = this->y + this->h;
+
+		return (x >= x1 && x < x2 && y >= y1 && y < y2);
+	}
+
 	T x;
 	T y;
 	T w;

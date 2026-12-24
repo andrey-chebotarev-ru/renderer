@@ -1,4 +1,8 @@
 #include "GuiManager.h"
+
+#include <assert.h>
+#include <algorithm>
+
 #include "common/Debug.h"
 
 GUIManager::GUIManager(const Font& font)
@@ -9,35 +13,111 @@ GUIManager::GUIManager(const Font& font)
 
 void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 {
-	windowManager.layout(canvas);
+	// Ограничим координаты курсора областью отрисовки
+	mouseX = std::clamp(mouseX, 0, canvas.getWidth());
+	mouseY = std::clamp(mouseY, 0, canvas.getHeight());
 
-	Widget* w = capturedWidget.widget;
+	Window* currentWindow = windowManager.getCurrentWindow();
 
-	if (w != nullptr) {
-
-		// Захватили заголовок окна
-		if (w->getType() == WidgetType::WindowHeader && currentWindow != nullptr) {
-			currentWindow->setPos(mouseX + capturedWidget.offsetX, mouseY + capturedWidget.offsetY);
+	if (mouseCapture.active) {
+		switch (mouseCapture.target.type) {
+		case HitType::Widget:
+			break;
+		case HitType::WindowHeader:
+			updateWindowPos(mouseCapture.target.window, mouseX, mouseY);
+			break;
+		case HitType::WindowResize:
+		case HitType::Window:
+		case HitType::None:
+			break;
 		}
-		else {
-			if (w->checkPoint(mouseX, mouseY)) {
-				// Посылаем событие и меняем состояние
-				if (capturedWidget.state == CapturedWidget::State::UP) {
-					w->onMouseButtonDown(mouseX, mouseY);
-					capturedWidget.state = CapturedWidget::State::DOWN;
-				}
-			}
-			else {
-				// Посылаем событие и меняем состояние
-				if (capturedWidget.state == CapturedWidget::State::DOWN) {
-					w->onMouseButtonUp(mouseX, mouseY);
-					capturedWidget.state = CapturedWidget::State::UP;
-				}
-			}
+	}
+	
+	windowManager.layout(canvas);
+	trackMouse(mouseX, mouseY);
+	windowManager.draw(canvas);
+}
+
+void GUIManager::updateHover(Widget* widget)
+{
+	// Курсор все еще на том же виджете
+	if (hoveredWidget == widget) {
+		return;
+	}
+
+	// Курсор переместился на другой виджет - посылаем текущему виджету событие
+	if (hoveredWidget != nullptr) {
+		hoveredWidget->onMouseLeave();
+	}
+
+	// Обновляем указатель
+	hoveredWidget = widget;
+
+	// И посылаем событие новому виджету
+	if (hoveredWidget != nullptr) {
+		hoveredWidget->onMouseEnter();
+	}
+}
+
+void GUIManager::trackMouse(int x, int y)
+{
+	Widget* target = nullptr;
+
+	if (mouseCapture.active) {
+		Widget* w = mouseCapture.target.widget;
+
+		if (w && w->pointInside(x, y)) {
+			target = w;
+		}
+		
+	}
+	else {
+		Window* currentWindow = windowManager.getCurrentWindow();
+
+		if (currentWindow != nullptr) {
+			target = currentWindow->hitTest(x, y);
+			
 		}
 	}
 
-	windowManager.draw(canvas);
+	updateHover(target);		
+}
+
+void GUIManager::captureWidget(Widget* widget, int x, int y)
+{
+	assert(widget);
+
+	widget->onMouseButtonDown(x, y);
+}
+
+void GUIManager::uncaptureWidget(Widget* widget, int x, int y)
+{
+	assert(widget);
+
+	widget->onMouseButtonUp(x, y);
+}
+
+void GUIManager::beginWindowDrag(Window* window, int x, int y)
+{
+	mouseCapture.initialRect = window->getLocalRect();
+}
+
+void GUIManager::updateWindowPos(Window* window, int x, int y)
+{
+	assert(window);
+
+	const int dx = x - mouseCapture.startX;
+	const int dy = y - mouseCapture.startY;
+
+	const int posX = mouseCapture.initialRect.x + dx;
+	const int posY = mouseCapture.initialRect.y + dy;
+
+	window->setPos(posX, posY);
+}
+
+void GUIManager::endWindowDrag(int x, int y)
+{
+
 }
 
 // Пока без излишеств
@@ -45,46 +125,106 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 {
 	if (down) {
 		
-		currentWindow = windowManager.activate(x, y);
-
-		if (currentWindow == nullptr) {
+		if (mouseCapture.active) {
 			return;
 		}
 
-		// Находим конкретный виджет и посылаем ему событие нажатия
-		Widget* w = currentWindow->get(x, y);
+		HitTestResult hit = windowManager.hitTest(x, y);
 
-		if (w != nullptr) {
-			w->onMouseButtonDown(x, y);
+		if (hit.window) {
+			windowManager.setFocus(hit.window);
+		}
 
-			capturedWidget.widget = w;
-			capturedWidget.state = CapturedWidget::State::DOWN;
+		mouseCapture.target = hit;
+		mouseCapture.startX = x;
+		mouseCapture.startY = y;
+		mouseCapture.active = true;
 
-			Rect2i rect = currentWindow->getRect();
+		trackMouse(x, y);
 
-			capturedWidget.offsetX = rect.x - x;
-			capturedWidget.offsetY = rect.y - y;
+		switch (hit.type) {
+		case HitType::Widget:
+			captureWidget(hit.widget, x, y);
+			break;
+		case HitType::WindowHeader:
+			beginWindowDrag(hit.window, x, y);
+			break;
+		case HitType::None:
+			windowManager.removeFocus();
+			break;
+		case HitType::WindowResize:
+		case HitType::Window:
+			break;
 		}
 	}
 	else {
-		// При отпускании проверяем факт нахождения курсора в границах виджета и посылаем ему событие отпускания кнопки и клик
-		Widget* w = capturedWidget.widget;
 
-		if (w != nullptr) {
-
-			if (capturedWidget.state == CapturedWidget::State::DOWN) {
-				w->onMouseButtonUp(x, y);
-				capturedWidget.state = CapturedWidget::State::UP;
-			}
-		
-			if (w->checkPoint(x, y) && w->onClick) {
-				w->onClick();
-			}
-
-			capturedWidget.widget = nullptr;
-
-			capturedWidget.offsetX = 0;
-			capturedWidget.offsetY = 0;
+		if (!mouseCapture.active) {
+			return;
 		}
+
+		HitTestResult& hit = mouseCapture.target;
+
+		switch (mouseCapture.target.type) {
+		case HitType::Widget:
+			uncaptureWidget(hit.widget, x, y);
+			break;
+		case HitType::WindowHeader:
+			endWindowDrag(x, y);
+			break;
+
+		case HitType::WindowResize:
+		case HitType::Window:
+		case HitType::None:
+			break;
+		}
+
+		mouseCapture = {};
+
+		trackMouse(x, y);
 	}
+}
+
+bool GUIManager::showWindow(Window* window)
+{
+	assert(window);
+
+	if (windowManager.showWindow(window)) {
+		window->onShow();
+		return true;
+	}
+
+	return false;
+}
+
+bool GUIManager::hideWindow(Window* window)
+{
+	if (windowManager.hideWindow(window)) {
+		window->onHide();
+
+		if (mouseCapture.target.window == window) {
+			mouseCapture.active = false;
+		}
+
+		return true;
+	}
+
+	return false;
+}
+
+bool GUIManager::closeWindow(Window* window)
+{
+	if (hideWindow(window)) {
+		window->onClose();
+		return true;
+	}
+
+	return false;
+}
+
+void GUIManager::setFocus(Window* window)
+{
+	assert(window);
+
+	windowManager.setFocus(window);
 }

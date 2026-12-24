@@ -1,6 +1,8 @@
 #pragma once
 
-#include "Widget.h"
+#include "Button.h"
+
+class GUIManager;
 
 class WindowHeader : public Widget
 {
@@ -38,7 +40,7 @@ class Window
 {
 public:
 
-	explicit Window(int width, int height, const Font& font);
+	explicit Window(int width, int height, GUIManager& guiManager, const Font& font);
 
 	virtual ~Window() = default;
 
@@ -54,25 +56,43 @@ public:
 		root.setPos(x, y);
 	}
 
-	std::string getTitle() {
+	void setRelativePos(int x, int y) {
+		root.setRelativePos(x, y);
+	}
+
+	std::string getTitle() const {
 		return header.title;
 	}
 
-	Rect2i getRect() {
+	Rect2i getLocalRect() const {
 		return root.getRect();
 	}
 
 	void layout(const Rect2i& screenRect);
 	void draw(Canvas& canvas);
 
-	Widget* get(int x, int y);
+	Widget* hitTest(int x, int y);
 
-	void addWidget(int x, int y, Widget* widget);
+	void addWidget(int x, int y, Widget* widget, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
+
+	bool close();
+
+	virtual void onShow();
+	virtual void onHide();
+	virtual void onClose();
+
+protected:
+
+	GUIManager& guiManager;
+	const Font& font;
 
 private:
 
 	WindowRoot root;
 
+	Button closeButton;
+	
+
 	WindowHeader header;
-	WindowContent content;
+	WindowContent content;	
 };

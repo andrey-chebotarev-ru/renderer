@@ -9,7 +9,7 @@ int calculateTextWidth(const std::string& text, const Font& font)
 		width += font.chars[ch].width;
 	}
 
-	return width + font.chars['|'].width;
+	return width;// +font.chars['|'].width;
 }
 
 void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
@@ -121,25 +121,54 @@ void Widget::onMouseButtonUp(int x, int y)
 
 }
 
-void Widget::addChild(int x, int y, Widget* widget)
+void Widget::onMouseEnter()
+{
+
+}
+
+void Widget::onMouseLeave()
+{
+
+}
+
+void Widget::addChild(int x, int y, Widget* widget, HAlignment hAlign, VAlignment vAlign)
 {
 	widget->parent = this;
 
-	widget->setPos(x, y);
+	int offsetX = 0;
+	int offsetY = 0;
+
+	if (hAlign == HAlignment::Center) {
+		offsetX = localRect.w / 2 - widget->localRect.w / 2;
+	}
+	else if (hAlign == HAlignment::Right) {
+		x = -x;
+		offsetX = localRect.w - widget->localRect.w;
+	}
+
+	if (vAlign == VAlignment::Center) {
+		offsetY = localRect.h / 2 - widget->localRect.h / 2;
+	}
+	else if (vAlign == VAlignment::Bottom) {
+		y = -y;
+		offsetY = localRect.h - widget->localRect.h;
+	}
+
+	widget->setPos(x + offsetX, y + offsetY);
 
 	children.push_back(widget);
 }
 
-Widget* Widget::get(int x, int y)
+Widget* Widget::hitTest(int x, int y)
 {
 	// Точка находится за пределами - результат отрицательный
-	if (!checkPoint(x, y)) {
+	if (!widgetViewport.pointInside(x, y)) {
 		return nullptr;
 	}
 
 	// Рекурсивно проверяем дочерние виджеты и возвращаем первое совпадение
 	for (auto child : children) {
-		Widget* w = child->get(x, y);
+		Widget* w = child->hitTest(x, y);
 
 		if (w != nullptr) {
 			return w;
@@ -150,13 +179,7 @@ Widget* Widget::get(int x, int y)
 	return (mouseTransparent ? nullptr : this);
 }
 
-bool Widget::checkPoint(int x, int y)
+bool Widget::pointInside(int x, int y)
 {
-	int x1 = widgetViewport.x;
-	int x2 = widgetViewport.x + widgetViewport.w;
-
-	int y1 = widgetViewport.y;
-	int y2 = widgetViewport.y + widgetViewport.h;
-
-	return (x >= x1 && x < x2 && y >= y1 && y < y2);
+	return absoluteRect.pointInside(x, y);
 }

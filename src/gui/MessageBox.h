@@ -14,7 +14,9 @@ class MessageBox : public Window
 {
 public:
 
-	explicit MessageBox(const Font& font, const std::string& title, const std::string& message);
+	explicit MessageBox(GUIManager& guiManager, const Font& font, const std::string& title, const std::string& message);
+
+	std::function<void()> onButtonClick;
 
 private:
 

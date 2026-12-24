@@ -78,6 +78,20 @@ enum class WidgetType
 	Button,
 };
 
+enum class HAlignment
+{
+	Left,
+	Center,
+	Right
+};
+
+enum class VAlignment
+{
+	Top,
+	Center,
+	Bottom
+};
+
 class Widget
 {
 public:
@@ -96,7 +110,12 @@ public:
 		localRect.y = y;
 	}
 
-	Rect2i getRect() {
+	void setRelativePos(int x, int y) {
+		localRect.x += x;
+		localRect.y += y;
+	}
+
+	Rect2i getRect() const {
 		return localRect;
 	}
 
@@ -106,7 +125,7 @@ public:
 		localRect.h = height;
 	}
 
-	WidgetType getType() {
+	WidgetType getType() const {
 		return type;
 	}
 
@@ -114,19 +133,18 @@ public:
 
 	void draw(Canvas canvas);
 
-	void addChild(int x, int y, Widget* widget);
+	void addChild(int x, int y, Widget* widget, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
 
 	void onEvent(int x, int y, bool down);
 
-	Widget* get(int x, int y);
+	Widget* hitTest(int x, int y);
 
-	bool checkPoint(int x, int y);
+	bool pointInside(int x, int y);
 
 	virtual void onMouseButtonDown(int x, int y);
 	virtual void onMouseButtonUp(int x, int y);
-
-	std::function<void()> onClick;
-
+	virtual void onMouseEnter();
+	virtual void onMouseLeave();
 
 	Insets<int> margin;
 	Insets<int> padding;

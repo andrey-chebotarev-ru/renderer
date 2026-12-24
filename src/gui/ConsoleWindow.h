@@ -14,14 +14,15 @@ class ConsoleWindow : public Window
 {
 public:
 
-	explicit ConsoleWindow(const Font& font);
+	explicit ConsoleWindow(GUIManager& guiManager, const Font& font);
 
 	void input(const std::string& text);
 	void backspace();
 
-private:
+	std::function<void()> onButton1Click;
+	std::function<void()> onButton2Click;
 
-	const Font& font;
+private:
 
 	std::string inputText;
 

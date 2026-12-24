@@ -1,27 +1,31 @@
 #include "ConsoleWindow.h"
 #include "common/Debug.h"
 
-ConsoleWindow::ConsoleWindow(const Font& font)
-	: buttons{ { font },{ font } }, Window(600, 600, font), font(font)
+ConsoleWindow::ConsoleWindow(GUIManager& guiManager, const Font& font)
+	: buttons{ { font },{ font } }, Window(600, 600, guiManager, font)
 {
 	buttons[0].setSize(100, 40);
 	buttons[0].caption = "Button 1";
 
 	buttons[0].onClick = [&]() {
-		setActive(true);
-		};
+		if (onButton1Click) {
+			onButton1Click();
+		}
+	};
 
 	buttons[1].setSize(100, 40);
 	buttons[1].caption = "Button 2";
 
 	buttons[1].onClick = [&]() {
-		setActive(false);
-		};
+		if (onButton2Click) {
+			onButton2Click();
+		}
+	};
 
 	setTitle("First window");
 
-	addWidget(100, 150, &buttons[0]);
-	addWidget(230, 150, &buttons[1]);
+	addWidget(0, 0, &buttons[0], HAlignment::Right, VAlignment::Bottom);
+	//addWidget(230, 150, &buttons[1]);
 }
 
 void ConsoleWindow::input(const std::string& text)

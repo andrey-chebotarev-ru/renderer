@@ -162,8 +162,20 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         isetName.push_back("AVX2");
     }
 
-    consoleWindow = guiManager.createWindow<ConsoleWindow>(font);
-    messageBox = guiManager.createWindow<MessageBox>(font, "Test", "Test");
+    consoleWindow = guiManager.createWindow<ConsoleWindow>(guiManager, font);
+    messageBox = guiManager.createWindow<MessageBox>(guiManager, font, "Test", "Test");
+
+    consoleWindow->onButton1Click = [&]() {
+        guiManager.showWindow(messageBox);
+        };
+
+    messageBox->onButtonClick = [&]() {
+        guiManager.hideWindow(messageBox);
+        };
+
+    guiManager.showWindow(consoleWindow);
+
+    
 
     return SDL_APP_CONTINUE;  /* carry on with the program! */
 }
