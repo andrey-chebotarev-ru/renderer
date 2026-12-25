@@ -5,10 +5,11 @@
 class Button : public Widget
 {
 public:
-
-	Button(const Font& font);
+	using Widget::Widget;
 	
-	std::string caption = "";
+	void init(const std::string& caption);
+
+	std::string caption;
 
 	std::function<void()> onClick;
 
@@ -23,5 +24,4 @@ protected:
 
 private:
 	bool pressed = false;
-	const Font& font;
 };

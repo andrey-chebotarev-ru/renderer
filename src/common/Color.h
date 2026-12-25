@@ -47,7 +47,7 @@ struct Color
 
     
     static inline pixel_t modulate(color_t color, uint8_t light);
-    static const ColorLUT generateLut(color_t src, color_t outline);
+    static const ColorLUT generateLut(color_t src, color_t outline = Color::black);
     static inline color_t getOutlineColor(color_t color);
     static inline pixel_t packRGB888(uint8_t r, uint8_t g, uint8_t b);
     static inline pixel_t packRGB565(uint8_t r, uint8_t g, uint8_t b);

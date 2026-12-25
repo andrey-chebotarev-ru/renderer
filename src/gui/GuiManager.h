@@ -23,12 +23,22 @@ public:
 		bool active = false;
 	};
 
+	void setScreenRect(const Rect2i& screenRect) {
+		windowManager.setScreenRect(screenRect);
+	}
+
 	template<typename T, typename... Args>
-	T* createWindow(Args&&... args)
+	T* createWindow(const Rect2i& rect, const std::string& title, Args&&... args)
 	{
-		return windowManager.create<T>(
-			std::forward<Args>(args)...
+		T* ptr = windowManager.create<T>(
+			rect,
+			title,
+			font
 		);
+
+		ptr->init(std::forward<Args>(args)...);
+
+		return ptr;
 	}
 
 	void mouseEvent(int x, int y, bool down);
@@ -41,6 +51,7 @@ public:
 	bool closeWindow(Window* window);
 
 	void setFocus(Window* window);
+
 
 private:
 
@@ -62,4 +73,8 @@ private:
 	void beginWindowDrag(Window* window, int x, int y);
 	void updateWindowPos(Window* window, int x, int y);
 	void endWindowDrag(int x, int y);
+
+	void beginWindowResize(Window* window, uint8_t edge, int x, int y);
+	void updateWindowSize(Window* window, uint8_t edge, int x, int y);
+	void endWindowResize(int x, int y);
 };

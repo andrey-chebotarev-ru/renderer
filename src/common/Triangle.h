@@ -170,15 +170,15 @@ struct Poly3D
 using Poly3DList = std::vector<Poly3D>;
 using Poly2DList = std::vector<Poly2D>;
 
-struct Label
+struct SDLLabel
 {
     Vec3 pos;
     Color color;
     const std::string label;
 
-    Label(const Vec3& pos, const Color& color, const std::string& label)
+    SDLLabel(const Vec3& pos, const Color& color, const std::string& label)
         : pos(pos), color(color), label(label) {
     }
 };
 
-using LabelList = std::vector<Label>;
+using LabelList = std::vector<SDLLabel>;

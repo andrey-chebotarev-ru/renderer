@@ -9,21 +9,22 @@
 
 #include "Window.h"
 #include "Button.h"
+#include "Label.h"
 
 class MessageBox : public Window
 {
 public:
+	using Window::Window;
 
-	explicit MessageBox(GUIManager& guiManager, const Font& font, const std::string& title, const std::string& message);
+	void init(const std::string& message);
 
 	std::function<void()> onButtonClick;
 
 private:
 
-	const Font& font;
-
-	const std::string title;
 	const std::string message;
 
-	Button button;
+
+	Label* messageLabel;
+	Button* button;
 };

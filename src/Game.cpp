@@ -109,7 +109,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
     WadFile wad;
     
     wad.preload("common/fonts.wad");
-    wad.loadFont("font0", font);
+    wad.loadFont("font1", font);
 
     std::cout << "Map name: ";
     std::cin >> name;
@@ -162,8 +162,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         isetName.push_back("AVX2");
     }
 
-    consoleWindow = guiManager.createWindow<ConsoleWindow>(guiManager, font);
-    messageBox = guiManager.createWindow<MessageBox>(guiManager, font, "Test", "Test");
+    guiManager.setScreenRect(Rect2i(0, 0, viewportWidth, viewportHeight));
+
+    consoleWindow = guiManager.createWindow<ConsoleWindow>(Rect2i(100, 100, 300, 300), "Console", 0);
+    messageBox = guiManager.createWindow<MessageBox>(Rect2i(0, 0, 200, 100), "Test", "Test");
 
     consoleWindow->onButton1Click = [&]() {
         guiManager.showWindow(messageBox);

@@ -13,7 +13,10 @@ struct TextStyle
 	const Font& font;
 
 	color_t color = Color::white;
+	
 	color_t outline = Color::black;
+
+	bool drawOutline = true;
 };
 
 enum class GradientDirection
@@ -66,6 +69,7 @@ public:
     void drawFillRect(const Rect2i& rect, color_t color);
     void drawGradientRect(const Rect2i& rect, color_t startColor, color_t endColor, GradientDirection direction);
 
+	template<bool drawOutline>
     void drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font);
 
     void drawText(const std::string& text, int x, int y, const TextStyle& style);

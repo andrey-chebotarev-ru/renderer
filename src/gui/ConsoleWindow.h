@@ -13,8 +13,9 @@
 class ConsoleWindow : public Window
 {
 public:
+	using Window::Window;
 
-	explicit ConsoleWindow(GUIManager& guiManager, const Font& font);
+	void init(int dummy);
 
 	void input(const std::string& text);
 	void backspace();
@@ -26,5 +27,6 @@ private:
 
 	std::string inputText;
 
-	Button buttons[2];
+	Button* button1;
+	Button* button2;
 };

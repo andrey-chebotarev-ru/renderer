@@ -23,6 +23,14 @@ struct Rect2
 		return (x >= x1 && x < x2 && y >= y1 && y < y2);
 	}
 
+	bool operator == (const Rect2& rect) {
+		return (this->x == rect.x && this->y == rect.y && this->w == rect.w && this->h == rect.h);
+	}
+
+	bool operator != (const Rect2& rect) {
+		return !(*this == rect);
+	}
+
 	T x;
 	T y;
 	T w;

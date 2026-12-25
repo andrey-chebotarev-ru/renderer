@@ -1,19 +1,24 @@
 #include "MessageBox.h"
 #include "common/Debug.h"
 
-MessageBox::MessageBox(GUIManager& guiManager, const Font& font, const std::string& title, const std::string& message)
-	: button(font), Window(300, 100, guiManager, font), font(font), title(title), message(message)
+void MessageBox::init(const std::string& message)
 {
-	button.setSize(70, 40);
-	button.caption = "OK";
+	messageLabel = createLabel(
+		Rect2i(0, 0, 10, 10),
+		message
+	);
 
-	button.onClick = [&]() {
+	button = createButton(
+		Rect2i(0, 0, 70, 40),
+		"OK"
+	);
+
+	button->onClick = [&]() {
 		if (onButtonClick) {
 			onButtonClick();
 		}
 	};
 
-	setTitle(title);
-
-	addWidget(60, 20, &button);
+	addWidget(0, 0, messageLabel);
+	addWidget(60, 20, button);
 }

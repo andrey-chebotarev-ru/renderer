@@ -1,22 +1,25 @@
 #include "ConsoleWindow.h"
 #include "common/Debug.h"
 
-ConsoleWindow::ConsoleWindow(GUIManager& guiManager, const Font& font)
-	: buttons{ { font },{ font } }, Window(600, 600, guiManager, font)
+void ConsoleWindow::init(int dummy)
 {
-	buttons[0].setSize(100, 40);
-	buttons[0].caption = "Button 1";
+	button1 = createButton(
+		Rect2i(Rect2i(0, 0, 100, 40)),
+		"Button 1"
+	);
 
-	buttons[0].onClick = [&]() {
+	button1->onClick = [&]() {
 		if (onButton1Click) {
 			onButton1Click();
 		}
 	};
 
-	buttons[1].setSize(100, 40);
-	buttons[1].caption = "Button 2";
+	button2 = createButton(
+		Rect2i(Rect2i(230, 150, 100, 40)),
+		"Button 2"
+	);
 
-	buttons[1].onClick = [&]() {
+	button2->onClick = [&]() {
 		if (onButton2Click) {
 			onButton2Click();
 		}
@@ -24,7 +27,7 @@ ConsoleWindow::ConsoleWindow(GUIManager& guiManager, const Font& font)
 
 	setTitle("First window");
 
-	addWidget(0, 0, &buttons[0], HAlignment::Right, VAlignment::Bottom);
+	addWidget(0, 0, button1, HAlignment::Right, VAlignment::Bottom);
 	//addWidget(230, 150, &buttons[1]);
 }
 

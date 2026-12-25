@@ -2,9 +2,10 @@
 
 #include "common/Debug.h"
 
-Button::Button(const Font& font)
-	: font(font), Widget(WidgetType::Button)
+void Button::init(const std::string& caption)
 {
+	this->caption = caption;
+
 	showBackground = true;
 	backgroundColor = buttonBackgroundColor;
 
@@ -36,14 +37,12 @@ void Button::drawContent(Canvas& canvas, int width, int height)
 
 void Button::onMouseButtonDown(int x, int y)
 {
-	Debug::printf("Mouse button down");
 	pressed = true;
 	border.setColor(borderColorDark, borderColorLight);
 }
 
 void Button::onMouseButtonUp(int x, int y)
 {
-	Debug::printf("Mouse button up");
 	pressed = false;
 	border.setColor(borderColorLight, borderColorDark);
 
@@ -54,7 +53,6 @@ void Button::onMouseButtonUp(int x, int y)
 
 void Button::onMouseEnter()
 {
-	Debug::printf("Mouse enter");
 	if (pressed) {
 		border.setColor(borderColorDark, borderColorLight);
 	}
@@ -62,8 +60,6 @@ void Button::onMouseEnter()
 
 void Button::onMouseLeave()
 {
-	Debug::printf("Mouse leave");
-
 	if (pressed) {
 		border.setColor(borderColorLight, borderColorDark);
 	}

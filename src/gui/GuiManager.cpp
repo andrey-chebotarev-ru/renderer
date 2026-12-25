@@ -6,7 +6,7 @@
 #include "common/Debug.h"
 
 GUIManager::GUIManager(const Font& font)
-	: font(font)
+	: windowManager(*this), font(font)
 {
 
 }
@@ -27,6 +27,8 @@ void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 			updateWindowPos(mouseCapture.target.window, mouseX, mouseY);
 			break;
 		case HitType::WindowResize:
+			updateWindowSize(mouseCapture.target.window, mouseCapture.target.resizeEdge, mouseX, mouseY);
+			break;
 		case HitType::Window:
 		case HitType::None:
 			break;
@@ -99,7 +101,7 @@ void GUIManager::uncaptureWidget(Widget* widget, int x, int y)
 
 void GUIManager::beginWindowDrag(Window* window, int x, int y)
 {
-	mouseCapture.initialRect = window->getLocalRect();
+	mouseCapture.initialRect = window->getAbsoluteRect();
 }
 
 void GUIManager::updateWindowPos(Window* window, int x, int y)
@@ -116,6 +118,51 @@ void GUIManager::updateWindowPos(Window* window, int x, int y)
 }
 
 void GUIManager::endWindowDrag(int x, int y)
+{
+
+}
+
+void GUIManager::beginWindowResize(Window* window, uint8_t edge,  int x, int y)
+{
+	mouseCapture.initialRect = window->getAbsoluteRect();
+}
+
+void GUIManager::updateWindowSize(Window* window, uint8_t edge, int x, int y)
+{
+	assert(window);
+
+	const int dx = x - mouseCapture.startX;
+	const int dy = y - mouseCapture.startY;
+
+	Rect2i rect = mouseCapture.initialRect;
+
+	if (edge & ResizeEdge::Left) {
+		rect.x = mouseCapture.initialRect.x + dx;
+		rect.w = mouseCapture.initialRect.w - dx;
+	}
+
+	if (edge & ResizeEdge::Right) {
+		rect.w = mouseCapture.initialRect.w + dx;
+	}
+
+	if (edge & ResizeEdge::Top) {
+		rect.y = mouseCapture.initialRect.y + dy;
+		rect.h = mouseCapture.initialRect.h - dy;
+	}
+
+	if (edge & ResizeEdge::Bottom) {
+		rect.h = mouseCapture.initialRect.h + dy;
+	}
+
+	if (window->getAbsoluteRect() != rect) {
+		if (window->onResize(rect)) {
+			window->setRect(rect);
+			window->layout();
+		}
+	}
+}
+
+void GUIManager::endWindowResize(int x, int y)
 {
 
 }
@@ -141,6 +188,7 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 		mouseCapture.active = true;
 
 		trackMouse(x, y);
+		std::string edges;
 
 		switch (hit.type) {
 		case HitType::Widget:
@@ -153,7 +201,24 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 			windowManager.removeFocus();
 			break;
 		case HitType::WindowResize:
+			beginWindowResize(hit.window, hit.resizeEdge, x, y);
+
+			if (hit.resizeEdge & ResizeEdge::Left) {
+				edges += " Left";
+			}
+			if (hit.resizeEdge & ResizeEdge::Right) {
+				edges += " Right";
+			}
+			if (hit.resizeEdge & ResizeEdge::Top) {
+				edges += " Top";
+			}
+			if (hit.resizeEdge & ResizeEdge::Bottom) {
+				edges += " Bottom";
+			}
+			Debug::printf("Hit resize: {}", edges);
+			break;
 		case HitType::Window:
+			Debug::print("Hit window");
 			break;
 		}
 	}
@@ -172,9 +237,11 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 		case HitType::WindowHeader:
 			endWindowDrag(x, y);
 			break;
-
 		case HitType::WindowResize:
+			endWindowResize(x, y);
+			break;
 		case HitType::Window:
+			break;
 		case HitType::None:
 			break;
 		}

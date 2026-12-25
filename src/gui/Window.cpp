@@ -1,90 +1,129 @@
 #include "Window.h"
-#include "GuiManager.h"
 
-WindowHeader::WindowHeader(const Font& font)
-	: font(font), Widget(WidgetType::WindowHeader)
+#include "common/Debug.h"
+
+#include "GuiManager.h"
+#include "WindowManager.h"
+
+void WindowHeader::init(const std::string& title)
 {
-	showBackground = false;
+	this->title = title;
+
+	showBackground = true;
+
+	padding.set(5, 0);
 }
 
-void WindowHeader::drawContent(Canvas& canvas, int width, int height)
+void WindowHeader::drawBackground(Canvas& canvas, int width, int height)
 {
 	color_t startColor = (active ? 0x198C : 0x528A);
 	color_t endColor = (active ? 0x64DB : 0xAD55);
 
 	canvas.drawGradientRect(Rect2i(0, 0, width, height), startColor, endColor, GradientDirection::Horizontal);
+}
 
+void WindowHeader::drawContent(Canvas& canvas, int width, int height)
+{
 	TextStyle textStyle = {
 		.font = font,
 		.color = Color::white,
 		.outline = Color::black
 	};
 
-	canvas.drawText(title, 5, height / 2 - font.charHeight / 2, textStyle);
+	canvas.drawText(title, 0, height / 2 - font.charHeight / 2, textStyle);
 }
 
-WindowContent::WindowContent()
+void WindowContent::init(int dummy)
 {
 	showBackground = true;
 	backgroundColor = windowBackground;
+
+	padding.set(10);
 }
 
 constexpr int headerHeight = 30;
 
-WindowRoot::WindowRoot(int width, int height)
+void WindowRoot::init(int dummy)
 {
 	showBackground = false;
-
-	setSize(width, height);
 
 	border.setColor(borderColorDark);
 	border.setSize(1);
 }
 
-Window::Window(int width, int height, GUIManager& guiManager, const Font& font)
-	: guiManager(guiManager), header(font), root(width, height), font(font), closeButton(font)
+Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::string& title, const Font& font)
+	: windowManager(windowManager), font(font)
 {
-	closeButton.setSize(20, 20);
-	closeButton.caption = "x";
+	closeButton = createButton(
+		Rect2i(0, 0, 20, 20), "x"
+	);
 
-	closeButton.onClick = [&]()
+	closeButton->onClick = [&]()
 		{
 			this->close();
 		};
 
-	header.setSize(width, headerHeight);
-	header.addChild(5, 0, &closeButton, HAlignment::Right, VAlignment::Center);
+	root = createWidget<WindowRoot>(
+		rect,
+		WidgetType::Default,
+		0
+	);
 
-	root.addChild(0, 0, &header);
+	header = createWidget<WindowHeader>(
+		Rect2i(0, 0, rect.w, headerHeight),
+		WidgetType::WindowHeader,
+		title
+	);
 
-	content.setSize(width , height - headerHeight);
-	
-	root.addChild(0, headerHeight, &content);
+	content = createWidget<WindowContent>(
+		Rect2i(0, 0, rect.w, rect.h - headerHeight),
+		WidgetType::WindowContent,
+		0
+	);
+
+	header->setSize(rect.w, headerHeight);
+
+	root->addChild(0, 0, header);
+	root->addChild(0, headerHeight, content);
+
+
+
+	header->addChild(0, 0, closeButton, HAlignment::Right, VAlignment::Center);
 }
 
-void Window::layout(const Rect2i& screenRect)
+void Window::init()
 {
-	root.layout(screenRect, screenRect);
+
+}
+
+Rect2i Window::getScreenRect() const
+{
+	return windowManager.getScreenRect();
+}
+
+void Window::layout()
+{
+	root->layout();
 }
 
 void Window::draw(Canvas& canvas)
 {
-	root.draw(canvas);
+	root->draw(canvas);
 }
 
 Widget* Window::hitTest(int x, int y)
 {
-	return root.hitTest(x, y);
+	return root->hitTest(x, y);
 }
 
 void Window::addWidget(int x, int y, Widget* widget, HAlignment hAlign, VAlignment vAlign)
 {
-	content.addChild(x, y, widget, hAlign, vAlign);
+	content->addChild(x, y, widget, hAlign, vAlign);
 }
 
 bool Window::close()
 {
-	return guiManager.closeWindow(this);
+	return windowManager.closeWindow(this);
 }
 
 void Window::onShow()
@@ -100,4 +139,13 @@ void Window::onHide()
 void Window::onClose()
 {
 
+}
+
+bool Window::onResize(const Rect2i& rect)
+{
+	header->setSize(rect.w, headerHeight);
+	content->setSize(rect.w, rect.h - headerHeight);
+	closeButton->setPos(0, 0, HAlignment::Right, VAlignment::Center);
+	
+	return true;
 }

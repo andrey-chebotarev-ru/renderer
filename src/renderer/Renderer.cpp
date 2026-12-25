@@ -281,7 +281,7 @@ void Renderer::drawPortalLabels(const Camera& cam)
         const BSP::Portal& portal = map.tree.getPortal(portalIdx);
 
         sprintf_s(buf, "#%i %i <=> %i", portalIdx, currentLeafIdx, portal.frontLeafIdx);
-        portalLabels.push_back(Label(portal.poly.getCenter(), Color::getDebugColor(currentLeafIdx - portal.frontLeafIdx), buf));
+        portalLabels.push_back(SDLLabel(portal.poly.getCenter(), Color::getDebugColor(currentLeafIdx - portal.frontLeafIdx), buf));
     }
 
     drawLabels(portalLabels, cam);

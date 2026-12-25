@@ -1,6 +1,15 @@
 #include "WindowManager.h"
 
+#include "guiManager.h"
+#include "common/Debug.h"
+
 #include <assert.h>
+
+WindowManager::WindowManager(GUIManager& guiManager)
+	: guiManager(guiManager)
+{
+
+}
 
 HitTestResult WindowManager::hitTest(int x, int y) const
 {
@@ -16,29 +25,87 @@ HitTestResult WindowManager::hitTest(int x, int y) const
 	// Проверяем окна от ближних к дальним
 	for (auto window : visibleWindows) {
 
-		Rect2i windowRect = window->getLocalRect();
+		Rect2i windowRect = window->getAbsoluteRect();
 
 		if (windowRect.pointInside(x, y)) {
 
+			Debug::print("Point inside window rect");
+
 			result.window = window;
 
-			Widget* widget = window->hitTest(x, y);
-			
-			if (widget == nullptr) {
-				result.type = HitType::Window;
+			constexpr int areaSize = 10;
+
+			Rect2i leftResizeArea, rightResizeArea, topResizeArea, bottomResizeArea;
+
+			leftResizeArea.x = windowRect.x;
+			leftResizeArea.y = windowRect.y;
+			leftResizeArea.w = areaSize;
+			leftResizeArea.h = windowRect.h;
+
+			rightResizeArea.x = (windowRect.x + windowRect.w) - areaSize;
+			rightResizeArea.y = windowRect.y;
+			rightResizeArea.w = areaSize;
+			rightResizeArea.h = windowRect.h;
+
+			topResizeArea.x = windowRect.x;
+			topResizeArea.y = windowRect.y;
+			topResizeArea.w = windowRect.w;
+			topResizeArea.h = areaSize;
+
+			bottomResizeArea.x = windowRect.x;
+			bottomResizeArea.y = (windowRect.y + windowRect.h) - areaSize;
+			bottomResizeArea.w = windowRect.w;
+			bottomResizeArea.h = areaSize;
+
+			if (leftResizeArea.pointInside(x, y)) {
+				result.resizeEdge |= ResizeEdge::Left;
+			}
+
+			if (rightResizeArea.pointInside(x, y)) {
+				result.resizeEdge |= ResizeEdge::Right;
+			}
+
+			if (topResizeArea.pointInside(x, y)) {
+				result.resizeEdge |= ResizeEdge::Top;
+			}
+
+			if (bottomResizeArea.pointInside(x, y)) {
+				result.resizeEdge |= ResizeEdge::Bottom;
+			}
+
+			if (result.resizeEdge != ResizeEdge::None) {
+				result.type = HitType::WindowResize;
 			}
 			else {
-				Rect2i widgetRect = widget->getRect();
+				Widget* widget = window->hitTest(x, y);
 
-				result.widget = widget;
-
-				if (widget->getType() == WidgetType::WindowHeader) {
-					result.type = HitType::WindowHeader;
+				if (widget == nullptr) {
+					result.type = HitType::Window;
 				}
 				else {
-					result.type = HitType::Widget;
+					Rect2i widgetRect = widget->getAbsoluteRect();
+
+					result.widget = widget;
+
+					if (widget->getType() == WidgetType::WindowHeader) {
+						result.type = HitType::WindowHeader;
+					}
+					else if (widget->getType() == WidgetType::WindowContent) {
+
+						if (result.resizeEdge != ResizeEdge::None) {
+							result.type = HitType::WindowResize;
+						}
+						else {
+							result.type = HitType::Window;
+						}
+					}
+					else {
+						result.type = HitType::Widget;
+					}
 				}
+
 			}
+			
 
 			// Досрочно завершаем цикл и возвращаем результат
 			return result;
@@ -122,10 +189,10 @@ void WindowManager::removeFocus()
 
 void WindowManager::layout(Canvas& canvas)
 {
-	Rect2i screenRect = canvas.getViewport();
+	screenRect = canvas.getViewport();
 
 	for (auto& window : visibleWindows) {
-		window->layout(screenRect);
+		window->layout();
 	}
 }
 
@@ -170,4 +237,9 @@ bool WindowManager::hideWindow(Window* window)
 	}
 
 	return removed;
+}
+
+bool WindowManager::closeWindow(Window* window)
+{
+	return guiManager.closeWindow(window);
 }

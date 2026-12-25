@@ -6,7 +6,10 @@
 #include "common/Color.h"
 #include "common/Rect.h"
 
+
 #include "renderer/Canvas.h"
+
+class Window;
 
 constexpr color_t windowBackground = 0xC618;
 
@@ -34,6 +37,17 @@ struct Insets
 
 	explicit Insets(T left, T right, T top, T bottom)
 		: left(left), right(right), top(top), bottom(bottom) {
+	}
+
+	void set(T padding)
+	{
+		left = right = top = bottom = padding;
+	}
+
+	void set(T leftRight, T topBottom)
+	{
+		left = right = leftRight;
+		top = bottom = topBottom;
 	}
 };
 
@@ -75,7 +89,9 @@ enum class WidgetType
 {
 	Default,
 	WindowHeader,
+	WindowContent,
 	Button,
+	Label
 };
 
 enum class HAlignment
@@ -96,40 +112,52 @@ class Widget
 {
 public:
 
-	explicit Widget(WidgetType type = WidgetType::Default)
-		: margin(0), padding(0), type(type) {
+	explicit Widget(Window& window, const Rect2i& rect, const Font& font, WidgetType type)
+		: window(window), font(font), margin(0), padding(0), type(type)
+	{
+		setRect(rect);
 	}
 
 	void setRect(const Rect2i& rect) {
 		localRect = rect;
 	}
 
-	void setPos(int x, int y)
-	{
-		localRect.x = x;
-		localRect.y = y;
-	}
+	void setPos(int x, int y, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
 
 	void setRelativePos(int x, int y) {
 		localRect.x += x;
 		localRect.y += y;
 	}
 
-	Rect2i getRect() const {
+	Rect2i getAbsoluteRect() const {
+		return absoluteRect;
+	}
+
+	Rect2i getLocalRect() const {
 		return localRect;
+	}
+
+	Rect2i getContentRect() const {
+		return contentRect;
 	}
 
 	void setSize(int width, int height)
 	{
 		localRect.w = width;
 		localRect.h = height;
+
+		layout();
 	}
 
 	WidgetType getType() const {
 		return type;
 	}
 
+	void init();
+
+	
 	void layout(Rect2i parentRect, Rect2i parentViewport);
+	void layout();
 
 	void draw(Canvas canvas);
 
@@ -158,11 +186,12 @@ public:
 
 protected:
 
+	Window& window;
+	const Font& font;
+
 	virtual void drawBackground(Canvas& canvas, int width, int height);
 	virtual void drawBorder(Canvas& canvas, int width, int height);
 	virtual void drawContent(Canvas& canvas, int width, int height);
-
-	
 
 private:
 

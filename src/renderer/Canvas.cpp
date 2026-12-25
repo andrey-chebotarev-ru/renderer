@@ -126,6 +126,7 @@ void Canvas::drawGradientRect(const Rect2i& rect, color_t startColor, color_t en
     }
 }
 
+template<bool drawOutline>
 void Canvas::drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font)
 {
     posX += originX;
@@ -157,7 +158,7 @@ void Canvas::drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const 
 
             uint8_t idx = pixPtr[x];
 
-            if (idx != 255) {
+            if (idx != 255 && (drawOutline || idx != 32)) {
                 fbPtr[x] = lut.table[idx];
             }
         }
@@ -179,7 +180,13 @@ void Canvas::drawText(const std::string& text, int x, int y, const TextStyle& st
             continue;
         }
 
-        drawChar(c, offsetX, offsetY, lut, style.font);
+        if (style.drawOutline) {
+            drawChar<true>(c, offsetX, offsetY, lut, style.font);
+        }
+        else {
+            drawChar<false>(c, offsetX, offsetY, lut, style.font);
+        }
+        
 
         offsetX += style.font.chars[c].width;
     }

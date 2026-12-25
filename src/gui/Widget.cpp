@@ -1,5 +1,5 @@
 #include "Widget.h"
-
+#include "Window.h"
 
 int calculateTextWidth(const std::string& text, const Font& font)
 {
@@ -10,6 +10,43 @@ int calculateTextWidth(const std::string& text, const Font& font)
 	}
 
 	return width;// +font.chars['|'].width;
+}
+
+void Widget::init()
+{
+
+}
+
+void Widget::setPos(int x, int y, HAlignment hAlign, VAlignment vAlign)
+{
+	int offsetX = 0;
+	int offsetY = 0;
+
+	Rect2i parentContentRect = (parent ? parent->contentRect : window.getScreenRect());
+
+	if (hAlign == HAlignment::Center) {
+		offsetX = parentContentRect.w / 2 - localRect.w / 2;
+	}
+	else if (hAlign == HAlignment::Right) {
+		x = -x;
+		offsetX = parentContentRect.w - localRect.w;
+	}
+
+	if (vAlign == VAlignment::Center) {
+		offsetY = parentContentRect.h / 2 - localRect.h / 2;
+	}
+	else if (vAlign == VAlignment::Bottom) {
+		y = -y;
+		offsetY = parentContentRect.h - localRect.h;
+	}
+
+	localRect.x = x + offsetX;
+	localRect.y = y + offsetY;
+}
+
+void Widget::layout()
+{
+	layout(window.getScreenRect(), window.getScreenRect());
 }
 
 void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
@@ -135,28 +172,11 @@ void Widget::addChild(int x, int y, Widget* widget, HAlignment hAlign, VAlignmen
 {
 	widget->parent = this;
 
-	int offsetX = 0;
-	int offsetY = 0;
-
-	if (hAlign == HAlignment::Center) {
-		offsetX = localRect.w / 2 - widget->localRect.w / 2;
-	}
-	else if (hAlign == HAlignment::Right) {
-		x = -x;
-		offsetX = localRect.w - widget->localRect.w;
-	}
-
-	if (vAlign == VAlignment::Center) {
-		offsetY = localRect.h / 2 - widget->localRect.h / 2;
-	}
-	else if (vAlign == VAlignment::Bottom) {
-		y = -y;
-		offsetY = localRect.h - widget->localRect.h;
-	}
-
-	widget->setPos(x + offsetX, y + offsetY);
+	widget->setPos(x, y, hAlign, vAlign);
 
 	children.push_back(widget);
+
+	layout(window.getScreenRect(), window.getScreenRect());
 }
 
 Widget* Widget::hitTest(int x, int y)

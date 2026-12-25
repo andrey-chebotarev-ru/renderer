@@ -4,6 +4,8 @@
 
 constexpr int invalidWindowIdx = -1;
 
+class GUIManager;
+
 // Что под курсором?
 enum class HitType
 {
@@ -38,13 +40,18 @@ class WindowManager
 {
 public:
 
-	template<typename T, typename... Args>
-	T* create(Args&&... args)
+	explicit WindowManager(GUIManager& guiManager);
+
+	template<typename T>
+	T* create(const Rect2i& rect, const std::string& title, const Font& font)
 	{
 		static_assert(std::is_base_of_v<Window, T>);
 
 		auto window = std::make_unique<T>(
-			std::forward<Args>(args)...
+			*this,
+			rect,
+			title,
+			font
 		);
 
 		T* ptr = window.get();
@@ -62,6 +69,14 @@ public:
 
 	Window* getCurrentWindow() const;
 
+	Rect2i getScreenRect() const {
+		return screenRect;
+	}
+
+	void setScreenRect(const Rect2i& screenRect) {
+		this->screenRect = screenRect;
+	}
+
 	void setFocus(Window* window);
 	void removeFocus();
 
@@ -72,10 +87,16 @@ public:
 	bool showWindow(Window* window);
 	bool hideWindow(Window* window);
 
+	bool closeWindow(Window* window);
+
 private:
+
+	Rect2i screenRect;
 
 	std::vector<std::unique_ptr<Window>> windows;
 	std::vector<Window*> visibleWindows;
 
 	Window* currentWindow = nullptr;
+
+	GUIManager& guiManager;
 };
