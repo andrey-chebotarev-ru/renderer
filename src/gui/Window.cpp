@@ -1,5 +1,7 @@
 #include "Window.h"
 
+#include <algorithm>
+
 #include "common/Debug.h"
 
 #include "GuiManager.h"
@@ -143,6 +145,10 @@ void Window::onClose()
 
 bool Window::onResize(const Rect2i& rect, uint8_t edge)
 {
+	if (rect.w < 150 || rect.h < 150) {
+		return false;
+	}
+
 	header->setSize(rect.w, headerHeight);
 	content->setSize(rect.w, rect.h - headerHeight);
 

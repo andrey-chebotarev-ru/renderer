@@ -154,8 +154,10 @@ void GUIManager::updateWindowSize(Window* window, uint8_t edge, int x, int y)
 		rect.h = mouseCapture.initialRect.h + dy;
 	}
 
-	if (window->getAbsoluteRect() != rect) {
+	if (window->getLocalRect() != rect) {
+
 		if (window->onResize(rect, edge)) {
+			
 			window->setRect(rect);
 			window->layout();
 		}
