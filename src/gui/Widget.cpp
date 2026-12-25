@@ -176,7 +176,7 @@ void Widget::addChild(int x, int y, Widget* widget, HAlignment hAlign, VAlignmen
 
 	children.push_back(widget);
 
-	layout(window.getScreenRect(), window.getScreenRect());
+	layout();
 }
 
 Widget* Widget::hitTest(int x, int y)

@@ -155,7 +155,7 @@ void GUIManager::updateWindowSize(Window* window, uint8_t edge, int x, int y)
 	}
 
 	if (window->getAbsoluteRect() != rect) {
-		if (window->onResize(rect)) {
+		if (window->onResize(rect, edge)) {
 			window->setRect(rect);
 			window->layout();
 		}

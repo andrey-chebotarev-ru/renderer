@@ -29,6 +29,11 @@ void ConsoleWindow::init(int dummy)
 
 	addWidget(0, 0, button1, HAlignment::Right, VAlignment::Bottom);
 	//addWidget(230, 150, &buttons[1]);
+
+	updateLayout = [&]()
+		{
+			button1->setPos(0, 0, HAlignment::Right, VAlignment::Bottom);
+		};
 }
 
 void ConsoleWindow::input(const std::string& text)

@@ -33,7 +33,7 @@ HitTestResult WindowManager::hitTest(int x, int y) const
 
 			result.window = window;
 
-			constexpr int areaSize = 10;
+			constexpr int areaSize = 5;
 
 			Rect2i leftResizeArea, rightResizeArea, topResizeArea, bottomResizeArea;
 

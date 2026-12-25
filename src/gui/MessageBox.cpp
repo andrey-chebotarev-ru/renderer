@@ -19,6 +19,11 @@ void MessageBox::init(const std::string& message)
 		}
 	};
 
+	updateLayout = [&]()
+		{
+			button->setPos(0, 0, HAlignment::Center, VAlignment::Center);
+		};
+
 	addWidget(0, 0, messageLabel);
-	addWidget(60, 20, button);
+	addWidget(0, 0, button, HAlignment::Center, VAlignment::Center);
 }

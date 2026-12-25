@@ -175,6 +175,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         guiManager.hideWindow(messageBox);
         };
 
+    consoleWindow->setPos(0, 0, HAlignment::Center, VAlignment::Center);
+
     guiManager.showWindow(consoleWindow);
 
     

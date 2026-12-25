@@ -52,7 +52,6 @@ public:
 
 	void setFocus(Window* window);
 
-
 private:
 
 	WindowManager windowManager;

@@ -56,8 +56,8 @@ public:
 		header->active = active;
 	}
 
-	void setPos(int x, int y) {
-		root->setPos(x, y);
+	void setPos(int x, int y, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top) {
+		root->setPos(x, y, hAlign, vAlign);
 	}
 
 	void setRelativePos(int x, int y) {
@@ -132,7 +132,9 @@ public:
 	virtual void onShow();
 	virtual void onHide();
 	virtual void onClose();
-	virtual bool onResize(const Rect2i& rect);
+	virtual bool onResize(const Rect2i& rect, uint8_t edge);
+
+	std::function<void()> updateLayout;
 
 protected:
 

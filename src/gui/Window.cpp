@@ -86,9 +86,9 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 	root->addChild(0, 0, header);
 	root->addChild(0, headerHeight, content);
 
-
-
 	header->addChild(0, 0, closeButton, HAlignment::Right, VAlignment::Center);
+
+	layout();
 }
 
 void Window::init()
@@ -141,11 +141,18 @@ void Window::onClose()
 
 }
 
-bool Window::onResize(const Rect2i& rect)
+bool Window::onResize(const Rect2i& rect, uint8_t edge)
 {
 	header->setSize(rect.w, headerHeight);
 	content->setSize(rect.w, rect.h - headerHeight);
+
+	layout(); // Изменидись размеры ключевых виджетов
+
 	closeButton->setPos(0, 0, HAlignment::Right, VAlignment::Center);
 	
+	if (updateLayout) {
+		updateLayout();
+	}
+
 	return true;
 }

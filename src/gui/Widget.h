@@ -124,6 +124,12 @@ public:
 
 	void setPos(int x, int y, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
 
+	void setSize(int width, int height)
+	{
+		localRect.w = width;
+		localRect.h = height;
+	}
+
 	void setRelativePos(int x, int y) {
 		localRect.x += x;
 		localRect.y += y;
@@ -141,13 +147,7 @@ public:
 		return contentRect;
 	}
 
-	void setSize(int width, int height)
-	{
-		localRect.w = width;
-		localRect.h = height;
-
-		layout();
-	}
+	
 
 	WidgetType getType() const {
 		return type;
