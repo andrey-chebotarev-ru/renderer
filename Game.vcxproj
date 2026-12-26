@@ -200,7 +200,7 @@
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\gui\Button.cpp" />
     <ClCompile Include="src\gui\ConsoleWindow.cpp" />
-    <ClCompile Include="src\gui\GuiManager.cpp" />
+    <ClCompile Include="src\gui\GUIManager.cpp" />
     <ClCompile Include="src\gui\Label.cpp" />
     <ClCompile Include="src\gui\MessageBox.cpp" />
     <ClCompile Include="src\gui\Widget.cpp" />
@@ -247,7 +247,8 @@
     <ClInclude Include="src\common\Vertex.h" />
     <ClInclude Include="src\gui\Button.h" />
     <ClInclude Include="src\gui\ConsoleWindow.h" />
-    <ClInclude Include="src\gui\GuiManager.h" />
+    <ClInclude Include="src\gui\GUIManager.h" />
+    <ClInclude Include="src\gui\GUIObject.h" />
     <ClInclude Include="src\gui\Label.h" />
     <ClInclude Include="src\gui\MessageBox.h" />
     <ClInclude Include="src\gui\Widget.h" />

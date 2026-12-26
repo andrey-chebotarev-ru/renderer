@@ -35,7 +35,7 @@ void WindowHeader::drawContent(Canvas& canvas, int width, int height)
 	canvas.drawText(title, 0, height / 2 - font.charHeight / 2, textStyle);
 }
 
-void WindowContent::init(int dummy)
+void WindowContent::init()
 {
 	showBackground = true;
 	backgroundColor = windowBackground;
@@ -45,7 +45,7 @@ void WindowContent::init(int dummy)
 
 constexpr int headerHeight = 30;
 
-void WindowRoot::init(int dummy)
+void WindowRoot::init()
 {
 	showBackground = false;
 
@@ -60,6 +60,8 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 		Rect2i(0, 0, 20, 20), "x"
 	);
 
+	closeButton->setAlign(HAlignment::Right, VAlignment::Center);
+
 	closeButton->onClick = [&]()
 		{
 			this->close();
@@ -67,8 +69,7 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 
 	root = createWidget<WindowRoot>(
 		rect,
-		WidgetType::Default,
-		0
+		WidgetType::Default
 	);
 
 	header = createWidget<WindowHeader>(
@@ -78,17 +79,16 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 	);
 
 	content = createWidget<WindowContent>(
-		Rect2i(0, 0, rect.w, rect.h - headerHeight),
-		WidgetType::WindowContent,
-		0
+		Rect2i(0, headerHeight, rect.w, rect.h - headerHeight),
+		WidgetType::WindowContent
 	);
 
 	header->setSize(rect.w, headerHeight);
 
-	root->addChild(0, 0, header);
-	root->addChild(0, headerHeight, content);
+	root->addChild(header);
+	root->addChild(content);
 
-	header->addChild(0, 0, closeButton, HAlignment::Right, VAlignment::Center);
+	header->addChild(closeButton);
 
 	layout();
 }
@@ -113,14 +113,110 @@ void Window::draw(Canvas& canvas)
 	root->draw(canvas);
 }
 
-Widget* Window::hitTest(int x, int y)
+Widget* Window::findWidget(int x, int y)
 {
-	return root->hitTest(x, y);
+	return root->find(x, y);
 }
 
-void Window::addWidget(int x, int y, Widget* widget, HAlignment hAlign, VAlignment vAlign)
+uint8_t Window::findResizeAreas(const Rect2i& windowRect, int x, int y)
 {
-	content->addChild(x, y, widget, hAlign, vAlign);
+	constexpr int areaSize = 5;
+
+	uint8_t result = ResizeEdge::None;
+
+	Rect2i leftResizeArea, rightResizeArea, topResizeArea, bottomResizeArea;
+
+	leftResizeArea.x = windowRect.x;
+	leftResizeArea.y = windowRect.y;
+	leftResizeArea.w = areaSize;
+	leftResizeArea.h = windowRect.h;
+
+	rightResizeArea.x = (windowRect.x + windowRect.w) - areaSize;
+	rightResizeArea.y = windowRect.y;
+	rightResizeArea.w = areaSize;
+	rightResizeArea.h = windowRect.h;
+
+	topResizeArea.x = windowRect.x;
+	topResizeArea.y = windowRect.y;
+	topResizeArea.w = windowRect.w;
+	topResizeArea.h = areaSize;
+
+	bottomResizeArea.x = windowRect.x;
+	bottomResizeArea.y = (windowRect.y + windowRect.h) - areaSize;
+	bottomResizeArea.w = windowRect.w;
+	bottomResizeArea.h = areaSize;
+
+	if (leftResizeArea.pointInside(x, y)) {
+		result |= ResizeEdge::Left;
+	}
+
+	if (rightResizeArea.pointInside(x, y)) {
+		result |= ResizeEdge::Right;
+	}
+
+	if (topResizeArea.pointInside(x, y)) {
+		result |= ResizeEdge::Top;
+	}
+
+	if (bottomResizeArea.pointInside(x, y)) {
+		result |= ResizeEdge::Bottom;
+	}
+
+	return result;
+}
+
+GUIObject Window::findObject(int x, int y)
+{
+	GUIObject result;
+	Rect2i windowRect = getAbsoluteRect();
+
+	if (windowRect.pointInside(x, y)) {
+
+		result.window = this;
+
+		if (resizable) {
+			result.resizeEdge = findResizeAreas(windowRect, x, y);
+		}
+		
+		if (result.resizeEdge != ResizeEdge::None) {
+			result.type = GUIObjectType::WindowResize;
+		}
+		else {
+			Widget* widget = findWidget(x, y);
+
+			if (widget == nullptr) {
+				result.type = GUIObjectType::Window;
+			}
+			else {
+				Rect2i widgetRect = widget->getAbsoluteRect();
+
+				result.widget = widget;
+
+				if (widget->getType() == WidgetType::WindowHeader) {
+					result.type = GUIObjectType::WindowHeader;
+				}
+				else if (widget->getType() == WidgetType::WindowContent) {
+
+					if (result.resizeEdge != ResizeEdge::None) {
+						result.type = GUIObjectType::WindowResize;
+					}
+					else {
+						result.type = GUIObjectType::Window;
+					}
+				}
+				else {
+					result.type = GUIObjectType::Widget;
+				}
+			}
+		}
+	}
+
+	return result;
+}
+
+void Window::addWidget(Widget* widget)
+{
+	content->addChild(widget);
 }
 
 bool Window::close()
@@ -143,22 +239,29 @@ void Window::onClose()
 
 }
 
-bool Window::onResize(const Rect2i& rect, uint8_t edge)
+bool Window::canResize(const Rect2i& rect, uint8_t edge)
 {
-	if (rect.w < 150 || rect.h < 150) {
-		return false;
-	}
+	return (rect.w >= 150 && rect.h >= 150);
+}
+
+void Window::onResize()
+{
+	const Rect2i rect = getSourceRect();
 
 	header->setSize(rect.w, headerHeight);
 	content->setSize(rect.w, rect.h - headerHeight);
+}
 
-	layout(); // Изменидись размеры ключевых виджетов
-
-	closeButton->setPos(0, 0, HAlignment::Right, VAlignment::Center);
-	
-	if (updateLayout) {
-		updateLayout();
+void Window::onMouseEnter(GUIObject object)
+{
+	if (object.type == GUIObjectType::WindowResize) {
+		//Debug::printf("Enter: {}", object.getEdgeName());
 	}
+}
 
-	return true;
+void Window::onMouseLeave(GUIObject object)
+{
+	if (object.type == GUIObjectType::WindowResize) {
+		//Debug::printf("Leave: {}", object.getEdgeName());
+	}
 }

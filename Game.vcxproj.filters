@@ -127,7 +127,7 @@
     <ClCompile Include="src\gui\Button.cpp">
       <Filter>gui</Filter>
     </ClCompile>
-    <ClCompile Include="src\gui\GuiManager.cpp">
+    <ClCompile Include="src\gui\GUIManager.cpp">
       <Filter>gui</Filter>
     </ClCompile>
     <ClCompile Include="src\gui\Widget.cpp">
@@ -271,7 +271,7 @@
     <ClInclude Include="src\gui\Button.h">
       <Filter>gui</Filter>
     </ClInclude>
-    <ClInclude Include="src\gui\GuiManager.h">
+    <ClInclude Include="src\gui\GUIManager.h">
       <Filter>gui</Filter>
     </ClInclude>
     <ClInclude Include="src\gui\Widget.h">
@@ -287,6 +287,9 @@
       <Filter>gui</Filter>
     </ClInclude>
     <ClInclude Include="src\gui\Label.h">
+      <Filter>gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gui\GUIObject.h">
       <Filter>gui</Filter>
     </ClInclude>
   </ItemGroup>

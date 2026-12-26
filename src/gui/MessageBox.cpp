@@ -13,6 +13,8 @@ void MessageBox::init(const std::string& message)
 		"OK"
 	);
 
+	button->setAlign(HAlignment::Center, VAlignment::Center);
+
 	button->onClick = [&]() {
 		if (onButtonClick) {
 			onButtonClick();
@@ -21,9 +23,9 @@ void MessageBox::init(const std::string& message)
 
 	updateLayout = [&]()
 		{
-			button->setPos(0, 0, HAlignment::Center, VAlignment::Center);
+			//button->setPos(0, 0, HAlignment::Center, VAlignment::Center);
 		};
 
-	addWidget(0, 0, messageLabel);
-	addWidget(0, 0, button, HAlignment::Center, VAlignment::Center);
+	addWidget(messageLabel);
+	addWidget(button);
 }

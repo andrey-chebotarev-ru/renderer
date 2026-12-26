@@ -15,7 +15,7 @@ class ConsoleWindow : public Window
 public:
 	using Window::Window;
 
-	void init(int dummy);
+	void init();
 
 	void input(const std::string& text);
 	void backspace();

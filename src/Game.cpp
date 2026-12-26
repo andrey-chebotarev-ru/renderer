@@ -90,6 +90,44 @@ SDLRefresh refresh(gameRenderer);
 static int textOffsetX = 0;
 static int textOffsetY = 0;
 
+static SDL_SystemCursor getRisizeCursor(uint8_t edge)
+{
+    using E = ResizeEdge;
+
+    switch (edge) {
+
+    case E::Left:
+    case E::Right:
+        return SDL_SYSTEM_CURSOR_EW_RESIZE;
+        
+    case E::Top:
+    case E::Bottom:
+        return SDL_SYSTEM_CURSOR_NS_RESIZE;
+
+    case E::Left | E::Top:
+    case E::Right | E::Bottom:
+        return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
+
+    case E::Right | E::Top:
+    case E::Left | E::Bottom:
+        return SDL_SYSTEM_CURSOR_NESW_RESIZE;
+
+    }
+
+    return SDL_SYSTEM_CURSOR_DEFAULT;
+}
+
+static void setCursor(SDL_SystemCursor type)
+{
+    static SDL_Cursor* cursors[SDL_SYSTEM_CURSOR_COUNT]{};
+
+    if (!cursors[type]) {
+        cursors[type] = SDL_CreateSystemCursor(type);
+    }
+
+    SDL_SetCursor(cursors[type]);
+}
+
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 {
@@ -164,7 +202,7 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 
     guiManager.setScreenRect(Rect2i(0, 0, viewportWidth, viewportHeight));
 
-    consoleWindow = guiManager.createWindow<ConsoleWindow>(Rect2i(100, 100, 300, 300), "Console", 0);
+    consoleWindow = guiManager.createWindow<ConsoleWindow>(Rect2i(0, 0, 300, 300), "Console");
     messageBox = guiManager.createWindow<MessageBox>(Rect2i(0, 0, 200, 100), "Test", "Test");
 
     consoleWindow->onButton1Click = [&]() {
@@ -175,7 +213,14 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
         guiManager.hideWindow(messageBox);
         };
 
-    consoleWindow->setPos(0, 0, HAlignment::Center, VAlignment::Center);
+    consoleWindow->setAlign(HAlignment::Center, VAlignment::Center);
+    messageBox->setAlign(HAlignment::Center, VAlignment::Center);
+    messageBox->setResizable(false);
+
+    guiManager.setCursor = [&](uint8_t edge)
+        {
+            setCursor(getRisizeCursor(edge));
+        };
 
     guiManager.showWindow(consoleWindow);
 

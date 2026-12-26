@@ -2,8 +2,11 @@
 
 #include "Button.h"
 #include "Label.h"
+#include "GUIObject.h"
 
 class WindowManager;
+
+
 
 class WindowHeader : public Widget
 {
@@ -29,7 +32,7 @@ class WindowContent : public Widget
 public:
 	using Widget::Widget;
 
-	void init(int dummy);
+	void init();
 };
 
 class WindowRoot : public Widget
@@ -37,7 +40,7 @@ class WindowRoot : public Widget
 public:
 	using Widget::Widget;
 
-	void init(int dummy);
+	void init();
 };
 
 class Window
@@ -56,16 +59,20 @@ public:
 		header->active = active;
 	}
 
-	void setPos(int x, int y, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top) {
-		root->setPos(x, y, hAlign, vAlign);
+	void setPos(int x, int y) {
+		root->setPos(x, y);
 	}
 
-	void setRelativePos(int x, int y) {
-		root->setRelativePos(x, y);
+	void setAlign(HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top) {
+		root->setAlign(hAlign, vAlign);
 	}
 
-	void setRect(const Rect2i& rect) {
-		root->setRect(rect);
+	void setSourceRect(const Rect2i& rect) {
+		root->setSourceRect(rect);
+	}
+
+	void setAbsoluteRect(const Rect2i& rect) {
+		root->setAbsoluteRect(rect, getScreenRect());
 	}
 
 	std::string getTitle() const {
@@ -78,12 +85,16 @@ public:
 		return root->getAbsoluteRect();
 	}
 
-	Rect2i getLocalRect() const {
-		return root->getLocalRect();
+	Rect2i getSourceRect() const {
+		return root->getSourceRect();
 	}
 
 	Rect2i getContentRect() const {
 		return root->getContentRect();
+	}
+
+	void setResizable(bool resizable) {
+		this->resizable = resizable;
 	}
 
 	template<typename T, typename... Args>
@@ -101,7 +112,9 @@ public:
 		
 		T* ptr = widget.get();
 
-		ptr->init(std::forward<Args>(args)...);
+		ptr->init(
+			std::forward<Args>(args)...
+		);
 
 		widgets.push_back(std::move(widget));
 
@@ -123,16 +136,21 @@ public:
 	void layout();
 	void draw(Canvas& canvas);
 
-	Widget* hitTest(int x, int y);
-
-	void addWidget(int x, int y, Widget* widget, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
+	Widget* findWidget(int x, int y);
+	static uint8_t findResizeAreas(const Rect2i& windowRect, int x, int y);
+	GUIObject findObject(int x, int y);
+	
+	void addWidget(Widget* widget);
 
 	bool close();
 
 	virtual void onShow();
 	virtual void onHide();
 	virtual void onClose();
-	virtual bool onResize(const Rect2i& rect, uint8_t edge);
+	virtual bool canResize(const Rect2i& rect, uint8_t edge);
+	virtual void onResize();
+	virtual void onMouseEnter(GUIObject object);
+	virtual void onMouseLeave(GUIObject object);
 
 	std::function<void()> updateLayout;
 
@@ -143,15 +161,16 @@ protected:
 
 	std::vector<std::unique_ptr<Widget>> widgets;
 
+	bool resizable = true;
+
 private:
 
 	Rect2i screenRect;
 
-	WindowRoot* root;
+	WindowRoot* root = nullptr;
 
-	Button* closeButton;
-	
+	Button* closeButton = nullptr;
 
-	WindowHeader* header;
-	WindowContent* content;	
+	WindowHeader* header = nullptr;
+	WindowContent* content = nullptr;	
 };

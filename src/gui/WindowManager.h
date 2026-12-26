@@ -6,36 +6,6 @@ constexpr int invalidWindowIdx = -1;
 
 class GUIManager;
 
-// Что под курсором?
-enum class HitType
-{
-	None,			// Пустая область экрана
-	Window,			// Пустая область окна
-	WindowHeader,	// Заголовок окна
-	WindowResize,	// Область изменения размера окна
-	Widget			// Виджет
-};
-
-// Выбранная для изменения размера окна грань
-enum ResizeEdge : uint8_t
-{
-	None = 0,
-	Left = 1,
-	Right = 1 << 1,
-	Top = 1 << 2,
-	Bottom = 1 << 3
-};
-
-struct HitTestResult
-{
-	HitType type = HitType::None;
-
-	uint8_t resizeEdge = ResizeEdge::None; // Грань или угол для изменения размера окна
-
-	Window* window = nullptr; // Указатель на найденное окно
-	Widget* widget = nullptr; // Указатель на найденный виджет
-};
-
 class WindowManager
 {
 public:
@@ -55,13 +25,13 @@ public:
 		);
 
 		T* ptr = window.get();
-
+		
 		windows.push_back(std::move(window));
 
 		return ptr;
 	}
 
-	HitTestResult hitTest(int x, int y) const;
+	GUIObject hoverTest(int x, int y) const;
 
 	int getWindowIdx(const Window* window);
 

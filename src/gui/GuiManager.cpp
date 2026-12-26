@@ -21,16 +21,16 @@ void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 
 	if (mouseCapture.active) {
 		switch (mouseCapture.target.type) {
-		case HitType::Widget:
+		case GUIObjectType::Widget:
 			break;
-		case HitType::WindowHeader:
+		case GUIObjectType::WindowHeader:
 			updateWindowPos(mouseCapture.target.window, mouseX, mouseY);
 			break;
-		case HitType::WindowResize:
+		case GUIObjectType::WindowResize:
 			updateWindowSize(mouseCapture.target.window, mouseCapture.target.resizeEdge, mouseX, mouseY);
 			break;
-		case HitType::Window:
-		case HitType::None:
+		case GUIObjectType::Window:
+		case GUIObjectType::None:
 			break;
 		}
 	}
@@ -40,45 +40,59 @@ void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 	windowManager.draw(canvas);
 }
 
-void GUIManager::updateHover(Widget* widget)
+void GUIManager::updateHover(const GUIObject& newObject)
 {
-	// Курсор все еще на том же виджете
-	if (hoveredWidget == widget) {
+	// Курсор все еще на том же объекте
+	if (currentObject == newObject) {
 		return;
 	}
 
-	// Курсор переместился на другой виджет - посылаем текущему виджету событие
-	if (hoveredWidget != nullptr) {
-		hoveredWidget->onMouseLeave();
+	/* Курсор переместился на другой объект */
+
+	// Вызываем функцию смены курсора при изменении/сбросе грани
+	if (setCursor && (currentObject.resizeEdge != newObject.resizeEdge) ) {
+		setCursor(newObject.resizeEdge);
 	}
 
-	// Обновляем указатель
-	hoveredWidget = widget;
+	// Посылаем "старому" окну событие leave
+	if (currentObject.window) {
+		currentObject.window->onMouseLeave(currentObject);
+	}
 
-	// И посылаем событие новому виджету
-	if (hoveredWidget != nullptr) {
-		hoveredWidget->onMouseEnter();
+	// Уведомляем "старый" виджет
+	if (currentObject.widget) {
+		currentObject.widget->onMouseLeave();
+	}
+
+	// Обновляем текущий объект
+	currentObject = newObject;
+
+	// И посылаем события виджету и окну
+	if (currentObject.window) {
+		currentObject.window->onMouseEnter(currentObject);
+	}
+
+	if (currentObject.widget) {
+		currentObject.widget->onMouseEnter();
 	}
 }
 
 void GUIManager::trackMouse(int x, int y)
 {
-	Widget* target = nullptr;
+	GUIObject target;
 
 	if (mouseCapture.active) {
-		Widget* w = mouseCapture.target.widget;
+		GUIObject hover = windowManager.hoverTest(x, y);
 
-		if (w && w->pointInside(x, y)) {
-			target = w;
+		if (hover == mouseCapture.target) {
+			target = hover;
 		}
-		
 	}
 	else {
 		Window* currentWindow = windowManager.getCurrentWindow();
 
 		if (currentWindow != nullptr) {
-			target = currentWindow->hitTest(x, y);
-			
+			target = currentWindow->findObject(x, y);
 		}
 	}
 
@@ -108,13 +122,12 @@ void GUIManager::updateWindowPos(Window* window, int x, int y)
 {
 	assert(window);
 
-	const int dx = x - mouseCapture.startX;
-	const int dy = y - mouseCapture.startY;
+	Rect2i rect = mouseCapture.initialRect;
 
-	const int posX = mouseCapture.initialRect.x + dx;
-	const int posY = mouseCapture.initialRect.y + dy;
+	rect.x += x - mouseCapture.startX;
+	rect.y += y - mouseCapture.startY;
 
-	window->setPos(posX, posY);
+	window->setAbsoluteRect(rect);
 }
 
 void GUIManager::endWindowDrag(int x, int y)
@@ -154,12 +167,12 @@ void GUIManager::updateWindowSize(Window* window, uint8_t edge, int x, int y)
 		rect.h = mouseCapture.initialRect.h + dy;
 	}
 
-	if (window->getLocalRect() != rect) {
+	if (window->getAbsoluteRect() != rect) {
 
-		if (window->onResize(rect, edge)) {
+		if (window->canResize(rect, edge)) {
 			
-			window->setRect(rect);
-			window->layout();
+			window->setAbsoluteRect(rect);
+			window->onResize();
 		}
 	}
 }
@@ -178,7 +191,7 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 			return;
 		}
 
-		HitTestResult hit = windowManager.hitTest(x, y);
+		GUIObject hit = windowManager.hoverTest(x, y);
 
 		if (hit.window) {
 			windowManager.setFocus(hit.window);
@@ -193,34 +206,19 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 		std::string edges;
 
 		switch (hit.type) {
-		case HitType::Widget:
+		case GUIObjectType::Widget:
 			captureWidget(hit.widget, x, y);
 			break;
-		case HitType::WindowHeader:
+		case GUIObjectType::WindowHeader:
 			beginWindowDrag(hit.window, x, y);
 			break;
-		case HitType::None:
+		case GUIObjectType::None:
 			windowManager.removeFocus();
 			break;
-		case HitType::WindowResize:
+		case GUIObjectType::WindowResize:
 			beginWindowResize(hit.window, hit.resizeEdge, x, y);
-
-			if (hit.resizeEdge & ResizeEdge::Left) {
-				edges += " Left";
-			}
-			if (hit.resizeEdge & ResizeEdge::Right) {
-				edges += " Right";
-			}
-			if (hit.resizeEdge & ResizeEdge::Top) {
-				edges += " Top";
-			}
-			if (hit.resizeEdge & ResizeEdge::Bottom) {
-				edges += " Bottom";
-			}
-			Debug::printf("Hit resize: {}", edges);
 			break;
-		case HitType::Window:
-			Debug::print("Hit window");
+		case GUIObjectType::Window:
 			break;
 		}
 	}
@@ -230,21 +228,21 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 			return;
 		}
 
-		HitTestResult& hit = mouseCapture.target;
+		GUIObject& hit = mouseCapture.target;
 
 		switch (mouseCapture.target.type) {
-		case HitType::Widget:
+		case GUIObjectType::Widget:
 			uncaptureWidget(hit.widget, x, y);
 			break;
-		case HitType::WindowHeader:
+		case GUIObjectType::WindowHeader:
 			endWindowDrag(x, y);
 			break;
-		case HitType::WindowResize:
+		case GUIObjectType::WindowResize:
 			endWindowResize(x, y);
 			break;
-		case HitType::Window:
+		case GUIObjectType::Window:
 			break;
-		case HitType::None:
+		case GUIObjectType::None:
 			break;
 		}
 

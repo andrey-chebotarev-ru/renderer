@@ -115,32 +115,39 @@ public:
 	explicit Widget(Window& window, const Rect2i& rect, const Font& font, WidgetType type)
 		: window(window), font(font), margin(0), padding(0), type(type)
 	{
-		setRect(rect);
+		sourceRect = rect;
 	}
 
-	void setRect(const Rect2i& rect) {
-		localRect = rect;
+	void setSourceRect(const Rect2i& rect) {
+		sourceRect = rect;
 	}
 
-	void setPos(int x, int y, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
+	void setPos(int x, int y)
+	{
+		sourceRect.x = x;
+		sourceRect.y = y;
+	}
 
 	void setSize(int width, int height)
 	{
-		localRect.w = width;
-		localRect.h = height;
+		sourceRect.w = width;
+		sourceRect.h = height;
 	}
 
-	void setRelativePos(int x, int y) {
-		localRect.x += x;
-		localRect.y += y;
+	void setAlign(HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top)
+	{
+		this->hAlign = hAlign;
+		this->vAlign = vAlign;
 	}
+
+	
 
 	Rect2i getAbsoluteRect() const {
 		return absoluteRect;
 	}
 
-	Rect2i getLocalRect() const {
-		return localRect;
+	Rect2i getSourceRect() const {
+		return sourceRect;
 	}
 
 	Rect2i getContentRect() const {
@@ -153,19 +160,22 @@ public:
 		return type;
 	}
 
+	void setAbsoluteRect(const Rect2i& rect, const Rect2i& parentRect);
+
 	void init();
 
+	void align(const Rect2i& parentRect);
 	
 	void layout(Rect2i parentRect, Rect2i parentViewport);
 	void layout();
 
 	void draw(Canvas canvas);
 
-	void addChild(int x, int y, Widget* widget, HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top);
+	void addChild(Widget* widget);
 
 	void onEvent(int x, int y, bool down);
 
-	Widget* hitTest(int x, int y);
+	Widget* find(int x, int y);
 
 	bool pointInside(int x, int y);
 
@@ -176,6 +186,8 @@ public:
 
 	Insets<int> margin;
 	Insets<int> padding;
+
+	
 
 	Border border;
 
@@ -189,17 +201,22 @@ protected:
 	Window& window;
 	const Font& font;
 
+	HAlignment hAlign = HAlignment::Left;
+	VAlignment vAlign = VAlignment::Top;
+
 	virtual void drawBackground(Canvas& canvas, int width, int height);
 	virtual void drawBorder(Canvas& canvas, int width, int height);
 	virtual void drawContent(Canvas& canvas, int width, int height);
 
 private:
 
-	Rect2i localRect;
+	Rect2i sourceRect; // Исходная область (координаты относительно родителя)
 
-	Rect2i absoluteRect;
-	Rect2i clientRect;
-	Rect2i contentRect;
+	Rect2i localRect; // Область после выравнивания (координаты относительно родителя)
+
+	Rect2i absoluteRect; // Область в абсолютных координатах
+	Rect2i clientRect; // Область с учетом толщины рамки (абсолютные координаты)
+	Rect2i contentRect; // Область содержимого с учетом отступов (абсолютные координаты)
 
 	Rect2i widgetViewport;
 	Rect2i contentViewport;

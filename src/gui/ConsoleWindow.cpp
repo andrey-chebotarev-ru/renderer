@@ -1,12 +1,14 @@
 #include "ConsoleWindow.h"
 #include "common/Debug.h"
 
-void ConsoleWindow::init(int dummy)
+void ConsoleWindow::init()
 {
 	button1 = createButton(
 		Rect2i(Rect2i(0, 0, 100, 40)),
 		"Button 1"
 	);
+
+	button1->setAlign(HAlignment::Right, VAlignment::Bottom);
 
 	button1->onClick = [&]() {
 		if (onButton1Click) {
@@ -15,7 +17,7 @@ void ConsoleWindow::init(int dummy)
 	};
 
 	button2 = createButton(
-		Rect2i(Rect2i(230, 150, 100, 40)),
+		Rect2i(Rect2i(0, 0, 100, 40)),
 		"Button 2"
 	);
 
@@ -27,13 +29,15 @@ void ConsoleWindow::init(int dummy)
 
 	setTitle("First window");
 
-	addWidget(0, 0, button1, HAlignment::Right, VAlignment::Bottom);
+	addWidget(button1);
 	//addWidget(230, 150, &buttons[1]);
 
+	/*
 	updateLayout = [&]()
 		{
 			button1->setPos(0, 0, HAlignment::Right, VAlignment::Bottom);
 		};
+		*/
 }
 
 void ConsoleWindow::input(const std::string& text)

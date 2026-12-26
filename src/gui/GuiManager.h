@@ -1,9 +1,8 @@
 #pragma once
 
-
-
 #include "Widget.h"
 #include "WindowManager.h"
+#include "GUIObject.h"
 
 class GUIManager
 {
@@ -13,7 +12,7 @@ public:
 
 	struct MouseCapture
 	{
-		HitTestResult target;
+		GUIObject target; // Захваченный мышью объект
 		
 		Rect2i initialRect;
 
@@ -52,18 +51,20 @@ public:
 
 	void setFocus(Window* window);
 
+	std::function<void(uint8_t edge)> setCursor;
+
 private:
 
 	WindowManager windowManager;
 
 	Window* currentWindow = nullptr;
-	Widget* hoveredWidget = nullptr;
+	GUIObject currentObject; // Объект GUI, который в данный момент находится под курсором
 
 	MouseCapture mouseCapture;
 
 	const Font& font;
 
-	void updateHover(Widget* widget);
+	void updateHover(const GUIObject& hover);
 	void trackMouse(int x, int y);
 
 	void captureWidget(Widget* widget, int x, int y);

@@ -1,6 +1,8 @@
 #include "Widget.h"
 #include "Window.h"
 
+#include "common/Debug.h"
+
 int calculateTextWidth(const std::string& text, const Font& font)
 {
 	int width = 0;
@@ -12,36 +14,62 @@ int calculateTextWidth(const std::string& text, const Font& font)
 	return width;// +font.chars['|'].width;
 }
 
+void Widget::setAbsoluteRect(const Rect2i& rect, const Rect2i& parentRect)
+{
+	sourceRect = rect;
+
+	// Обратное преобразование из абсолютных координат в локальные
+	sourceRect.x -= parentRect.x;
+	sourceRect.y -= parentRect.y;
+
+	if (hAlign == HAlignment::Center) {
+		sourceRect.x -= parentRect.w / 2 - rect.w / 2;
+	}
+	else if (hAlign == HAlignment::Right) {
+		sourceRect.x = parentRect.w - rect.w - sourceRect.x;
+	}
+
+	if (vAlign == VAlignment::Center) {
+		sourceRect.y -= parentRect.h / 2 - rect.h / 2;
+	}
+	else if (vAlign == VAlignment::Bottom) {
+		sourceRect.y = parentRect.h - rect.h - sourceRect.y;
+	}
+}
+
 void Widget::init()
 {
 
 }
 
-void Widget::setPos(int x, int y, HAlignment hAlign, VAlignment vAlign)
+void Widget::align(const Rect2i& parentRect)
 {
 	int offsetX = 0;
 	int offsetY = 0;
 
-	Rect2i parentContentRect = (parent ? parent->contentRect : window.getScreenRect());
+	int x = sourceRect.x;
+	int y = sourceRect.y;
 
 	if (hAlign == HAlignment::Center) {
-		offsetX = parentContentRect.w / 2 - localRect.w / 2;
+		offsetX = parentRect.w / 2 - sourceRect.w / 2;
 	}
 	else if (hAlign == HAlignment::Right) {
 		x = -x;
-		offsetX = parentContentRect.w - localRect.w;
+		offsetX = parentRect.w - sourceRect.w;
 	}
 
 	if (vAlign == VAlignment::Center) {
-		offsetY = parentContentRect.h / 2 - localRect.h / 2;
+		offsetY = parentRect.h / 2 - sourceRect.h / 2;
 	}
 	else if (vAlign == VAlignment::Bottom) {
 		y = -y;
-		offsetY = parentContentRect.h - localRect.h;
+		offsetY = parentRect.h - sourceRect.h;
 	}
 
 	localRect.x = x + offsetX;
 	localRect.y = y + offsetY;
+	localRect.w = sourceRect.w;
+	localRect.h = sourceRect.h;
 }
 
 void Widget::layout()
@@ -51,6 +79,9 @@ void Widget::layout()
 
 void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
 {
+	// Вычисляем область с учетом выравнивания
+	align(parentRect);
+
 	// Вычисляем область в экранных координатах
 	absoluteRect.x = parentRect.x + localRect.x;
 	absoluteRect.y = parentRect.y + localRect.y;
@@ -129,11 +160,11 @@ void Widget::drawBorder(Canvas& canvas, int width, int height)
 		canvas.drawHLine(0, height - border.size.bottom, width, border.size.bottom, border.color.bottom);
 	}
 	
-	if (border.size.right > 0) {
+	if (border.size.left > 0) {
 		canvas.drawVLine(0, 0, height, border.size.left, border.color.left);
 	}
 	
-	if (border.size.left > 0) {
+	if (border.size.right > 0) {
 		canvas.drawVLine(width - border.size.right, 0, height, border.size.right, border.color.right);
 	}
 }
@@ -168,18 +199,14 @@ void Widget::onMouseLeave()
 
 }
 
-void Widget::addChild(int x, int y, Widget* widget, HAlignment hAlign, VAlignment vAlign)
+void Widget::addChild(Widget* widget)
 {
 	widget->parent = this;
 
-	widget->setPos(x, y, hAlign, vAlign);
-
 	children.push_back(widget);
-
-	layout();
 }
 
-Widget* Widget::hitTest(int x, int y)
+Widget* Widget::find(int x, int y)
 {
 	// Точка находится за пределами - результат отрицательный
 	if (!widgetViewport.pointInside(x, y)) {
@@ -188,7 +215,7 @@ Widget* Widget::hitTest(int x, int y)
 
 	// Рекурсивно проверяем дочерние виджеты и возвращаем первое совпадение
 	for (auto child : children) {
-		Widget* w = child->hitTest(x, y);
+		Widget* w = child->find(x, y);
 
 		if (w != nullptr) {
 			return w;
