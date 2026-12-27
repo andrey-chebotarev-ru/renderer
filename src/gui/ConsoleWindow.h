@@ -5,10 +5,11 @@
 
 #include "renderer/Canvas.h"
 
-#include "GuiManager.h"
-
 #include "Window.h"
-#include "Button.h"
+
+class Button;
+class Label;
+class TextInput;
 
 class ConsoleWindow : public Window
 {
@@ -27,6 +28,7 @@ private:
 
 	std::string inputText;
 
-	Button* button1;
-	Button* button2;
+	Button* button1 = nullptr;
+	Button* button2 = nullptr;
+	TextInput* textInput = nullptr;
 };

@@ -2,6 +2,8 @@
 
 #include "Button.h"
 #include "Label.h"
+#include "TextInput.h"
+
 #include "GUIObject.h"
 
 class WindowManager;
@@ -13,10 +15,7 @@ class WindowHeader : public Widget
 public:
 	using Widget::Widget;
 
-	void init(const std::string& title);
-	
-	bool active = true;
-	std::string title;
+	void init();
 
 protected:
 
@@ -25,6 +24,7 @@ protected:
 
 private:
 
+	Label* titleLabel = nullptr;
 };
 
 class WindowContent : public Widget
@@ -47,16 +47,18 @@ class Window
 {
 public:
 
+	
+
 	explicit Window(WindowManager& windowManager, const Rect2i& rect, const std::string& title, const Font& font);
 
 	virtual ~Window() = default;
 
 	void setTitle(const std::string& title) {
-		header->title = title;
+		this->title = title;
 	}
 
 	void setActive(bool active) {
-		header->active = active;
+		this->active = active;
 	}
 
 	void setPos(int x, int y) {
@@ -76,7 +78,7 @@ public:
 	}
 
 	std::string getTitle() const {
-		return header->title;
+		return title;
 	}
 
 	Rect2i getScreenRect() const;
@@ -95,6 +97,20 @@ public:
 
 	void setResizable(bool resizable) {
 		this->resizable = resizable;
+	}
+
+	bool isActive() const {
+		return active;
+	}
+
+
+
+	int getMinWidth() const {
+		return minWidth;
+	}
+
+	int getMinHeight() const {
+		return minHeight;
 	}
 
 	template<typename T, typename... Args>
@@ -121,14 +137,16 @@ public:
 		return ptr;
 	}
 
-	Button* createButton(const Rect2i& rect, const std::string& caption)
-	{
+	Button* createButton(const Rect2i& rect, const std::string& caption = "") {
 		return createWidget<Button>(rect, WidgetType::Button, caption);
 	}
 
-	Label* createLabel(const Rect2i& rect, const std::string& text)
-	{
+	Label* createLabel(const Rect2i& rect, const std::string& text = "") {
 		return createWidget<Label>(rect, WidgetType::Label, text);
+	}
+
+	TextInput* createTextInput(const Rect2i& rect, const std::string& text = "") {
+		return createWidget<TextInput>(rect, WidgetType::TextInput, text);
 	}
 
 	void init();
@@ -147,7 +165,6 @@ public:
 	virtual void onShow();
 	virtual void onHide();
 	virtual void onClose();
-	virtual bool canResize(const Rect2i& rect, uint8_t edge);
 	virtual void onResize();
 	virtual void onMouseEnter(GUIObject object);
 	virtual void onMouseLeave(GUIObject object);
@@ -156,12 +173,18 @@ public:
 
 protected:
 
+	int minWidth = 50;
+	int minHeight = 50;
+
 	WindowManager& windowManager;
 	const Font& font;
 
 	std::vector<std::unique_ptr<Widget>> widgets;
 
+	std::string title;
+	
 	bool resizable = true;
+	bool active = true;
 
 private:
 
@@ -172,5 +195,5 @@ private:
 	Button* closeButton = nullptr;
 
 	WindowHeader* header = nullptr;
-	WindowContent* content = nullptr;	
+	WindowContent* content = nullptr;
 };

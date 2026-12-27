@@ -449,10 +449,10 @@ SDL_AppResult SDL_AppIterate(void* appstate)
             type = "Solid";
         }
 
-        TextStyle style{ font };
+        TextStyle style{ };
         
 
-        gameRenderer.getCanvas().printf(10, 10, style, R"(FPS: {:.2f}
+        gameRenderer.getCanvas().printf(10, 10, font, style, R"(FPS: {:.2f}
 Polys: {} Tris : {} Ents : {} Spans : {} Clipped spans : {} Occupied rows : {}
 Leaf: {} ({}) Portals: {}
 

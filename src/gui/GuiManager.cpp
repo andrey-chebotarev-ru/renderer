@@ -144,36 +144,36 @@ void GUIManager::updateWindowSize(Window* window, uint8_t edge, int x, int y)
 {
 	assert(window);
 
+	const int minWidth = window->getMinWidth();
+	const int minHeight = window->getMinHeight();
+
 	const int dx = x - mouseCapture.startX;
 	const int dy = y - mouseCapture.startY;
 
-	Rect2i rect = mouseCapture.initialRect;
+	const Rect2i initial = mouseCapture.initialRect;
+	Rect2i rect = initial;
 
 	if (edge & ResizeEdge::Left) {
-		rect.x = mouseCapture.initialRect.x + dx;
-		rect.w = mouseCapture.initialRect.w - dx;
+		rect.w = std::max(minWidth, initial.w - dx);
+		rect.x = initial.x + initial.w - rect.w;
 	}
 
 	if (edge & ResizeEdge::Right) {
-		rect.w = mouseCapture.initialRect.w + dx;
+		rect.w = std::max(minWidth, initial.w + dx);
 	}
 
 	if (edge & ResizeEdge::Top) {
-		rect.y = mouseCapture.initialRect.y + dy;
-		rect.h = mouseCapture.initialRect.h - dy;
+		rect.h = std::max(minHeight, initial.h - dy);
+		rect.y = initial.y + initial.h - rect.h;
 	}
 
 	if (edge & ResizeEdge::Bottom) {
-		rect.h = mouseCapture.initialRect.h + dy;
+		rect.h = std::max(minHeight, initial.h + dy);
 	}
 
 	if (window->getAbsoluteRect() != rect) {
-
-		if (window->canResize(rect, edge)) {
-			
-			window->setAbsoluteRect(rect);
-			window->onResize();
-		}
+		window->setAbsoluteRect(rect);
+		window->onResize();
 	}
 }
 

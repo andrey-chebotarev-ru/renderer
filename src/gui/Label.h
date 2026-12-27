@@ -9,12 +9,16 @@ public:
 
 	void init(const std::string& text);
 
-	std::string text;
+	void setText(const std::string& text) {
+		this->text = text;
+	}
 
 protected:
 
+	Size2i measureContent() override;
 	void drawContent(Canvas& canvas, int width, int height) override;
 
 private:
 	
+	std::string text;
 };

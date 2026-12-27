@@ -165,29 +165,29 @@ void Canvas::drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const 
     }
 }
 
-void Canvas::drawText(const std::string& text, int x, int y, const TextStyle& style)
+void Canvas::drawText(const std::string& text, int x, int y, const Font& font, const TextStyle& textStyle)
 {
     int offsetX = x;
     int offsetY = y;
 
-    ColorLUT lut = Color::generateLut(style.color, style.outline);
+    ColorLUT lut = Color::generateLut(textStyle.color, textStyle.outline);
 
     for (uint8_t c : text) {
 
         if (c == '\n') {
-            offsetY += style.font.charHeight;
+            offsetY += font.charHeight;
             offsetX = x;
             continue;
         }
 
-        if (style.drawOutline) {
-            drawChar<true>(c, offsetX, offsetY, lut, style.font);
+        if (textStyle.drawOutline) {
+            drawChar<true>(c, offsetX, offsetY, lut, font);
         }
         else {
-            drawChar<false>(c, offsetX, offsetY, lut, style.font);
+            drawChar<false>(c, offsetX, offsetY, lut, font);
         }
         
 
-        offsetX += style.font.chars[c].width;
+        offsetX += font.chars[c].width;
     }
 }

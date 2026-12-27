@@ -2,6 +2,8 @@
 
 #include "Widget.h"
 
+class Label;
+
 class Button : public Widget
 {
 public:
@@ -15,6 +17,7 @@ public:
 
 protected:
 
+	Size2i measureContent() override;
 	void drawContent(Canvas& canvas, int width, int height) override;
 	
 	void onMouseButtonDown(int x, int y) override;
@@ -23,5 +26,8 @@ protected:
 	void onMouseLeave() override;
 
 private:
+
+	Label* label = nullptr;
+
 	bool pressed = false;
 };

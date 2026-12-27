@@ -3,6 +3,9 @@
 
 #include "common/Debug.h"
 
+Border Border::defaultBorder = Border(1, borderColorLight, borderColorDark);
+Border Border::defaultBorderInverted = Border(1, borderColorDark, borderColorLight);
+
 int calculateTextWidth(const std::string& text, const Font& font)
 {
 	int width = 0;
@@ -42,7 +45,7 @@ void Widget::init()
 
 }
 
-void Widget::align(const Rect2i& parentRect)
+void Widget::calculateLocalRect(const Rect2i& parentRect, const Size2i& allocatedSize)
 {
 	int offsetX = 0;
 	int offsetY = 0;
@@ -51,36 +54,50 @@ void Widget::align(const Rect2i& parentRect)
 	int y = sourceRect.y;
 
 	if (hAlign == HAlignment::Center) {
-		offsetX = parentRect.w / 2 - sourceRect.w / 2;
+		offsetX = parentRect.w / 2 - allocatedSize.w / 2;
 	}
 	else if (hAlign == HAlignment::Right) {
 		x = -x;
-		offsetX = parentRect.w - sourceRect.w;
+		offsetX = parentRect.w - allocatedSize.w;
 	}
 
 	if (vAlign == VAlignment::Center) {
-		offsetY = parentRect.h / 2 - sourceRect.h / 2;
+		offsetY = parentRect.h / 2 - allocatedSize.h / 2;
 	}
 	else if (vAlign == VAlignment::Bottom) {
 		y = -y;
-		offsetY = parentRect.h - sourceRect.h;
+		offsetY = parentRect.h - allocatedSize.h;
 	}
 
 	localRect.x = x + offsetX;
 	localRect.y = y + offsetY;
-	localRect.w = sourceRect.w;
-	localRect.h = sourceRect.h;
+	localRect.w = allocatedSize.w;
+	localRect.h = allocatedSize.h;
 }
 
-void Widget::layout()
+/*
+* Вычисление минимального размера виджета
+*/
+void Widget::measure()
 {
-	layout(window.getScreenRect(), window.getScreenRect());
+	const Size2i contentSize = measureContent();
+
+	measuredSize.w = contentSize.w + padding.left + padding.right + border.size.left + border.size.right;
+	measuredSize.h = contentSize.h + padding.top + padding.bottom + border.size.top + border.size.bottom;
+
+	if (widthMode == SizeMode::Fixed) {
+		measuredSize.w = sourceRect.w;
+	}
+
+	if (heightMode == SizeMode::Fixed) {
+		measuredSize.h = sourceRect.h;
+	}
 }
 
-void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
+void Widget::arrange(const Rect2i& parentRect, const Rect2i& parentViewport, const Size2i& allocatedSize)
 {
 	// Вычисляем область с учетом выравнивания
-	align(parentRect);
+	calculateLocalRect(parentRect, allocatedSize);
 
 	// Вычисляем область в экранных координатах
 	absoluteRect.x = parentRect.x + localRect.x;
@@ -111,9 +128,16 @@ void Widget::layout(Rect2i parentRect, Rect2i parentViewport)
 	}
 
 	// Вычисляем области дочерних элементов
-	for (auto& child : children) {
-		child->layout(contentRect, contentViewport);
-	}
+	arrangeChildren();
+}
+
+void Widget::layout()
+{
+	const Rect2i screenRect = window.getScreenRect();
+
+	measure();
+
+	arrange(screenRect, screenRect, measuredSize);
 }
 
 void Widget::draw(Canvas canvas)
@@ -177,6 +201,67 @@ void Widget::drawBackground(Canvas& canvas, int width, int height)
 void Widget::drawContent(Canvas& canvas, int width, int height)
 {
 
+}
+
+Size2i Widget::measureContent()
+{
+	Size2i size{};
+
+	// Вычисляем размеры опоясывающего прямоугольника
+	for (auto& child : children) {
+		
+		child->measure();
+		
+		const Rect2i rect = child->getSourceRect();
+		const Size2i measure = child->getMeasuredSize();
+
+		const int offsetX =
+			child->hAlign == HAlignment::Center
+			? 2 * std::abs(rect.x)
+			: rect.x;
+
+		const int offsetY =
+			child->vAlign == VAlignment::Center
+			? 2 * std::abs(rect.y)
+			: rect.y;
+
+		size.w = std::max(size.w, measure.w + offsetX);
+		size.h = std::max(size.h, measure.h + offsetY);
+	}
+
+	return size;
+}
+
+void Widget::arrangeChildren()
+{
+	// Устанавливаем размеры дочерних виджетов как минимально возможные (или fixed)
+	// Если mode == fill, то устанавливаем размеры родителя, но так чтобы виджет не вышел за границы
+	for (auto& child : children) {
+		const Size2i measure = child->getMeasuredSize();
+		const Rect2i rect = child->getSourceRect();
+
+		const int offsetX =
+			child->hAlign == HAlignment::Center
+			? 2 * std::abs(rect.x)
+			: rect.x;
+
+		const int offsetY =
+			child->vAlign == VAlignment::Center
+			? 2 * std::abs(rect.y)
+			: rect.y;
+
+		const int width =
+			child->widthMode == SizeMode::Fill
+			? std::max(0, contentRect.w - offsetX)
+			: measure.w;
+
+		const int height =
+			child->heightMode == SizeMode::Fill
+			? std::max(0, contentRect.h - offsetY)
+			: measure.h;
+
+		child->arrange(contentRect, contentViewport, {width, height});
+	}
 }
 
 void Widget::onMouseButtonDown(int x, int y)

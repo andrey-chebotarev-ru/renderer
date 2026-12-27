@@ -23,13 +23,39 @@ constexpr color_t inputBackroundColor = 0xE71C;
 
 int calculateTextWidth(const std::string& text, const Font& font);
 
-template <typename T>
+template<typename T, T defaultValue>
+struct Size
+{
+	T w = defaultValue;
+	T h = defaultValue;
+
+	Size() {
+	}
+
+	Size(T w, T h)
+		: w(w), h(h) {
+	}
+};
+
+using Size2i = Size<int, 0>;
+
+enum class SizeMode
+{
+	Fixed,
+	Auto,
+	Fill
+};
+
+template <typename T, T defaultValue>
 struct Insets
 {
-	T left;
-	T right;
-	T top;
-	T bottom;
+	T left = defaultValue;
+	T right = defaultValue;
+	T top = defaultValue;
+	T bottom = defaultValue;
+
+	explicit Insets() {
+	}
 
 	explicit Insets(T val)
 		: left(val), right(val), top(val), bottom(val) {
@@ -53,11 +79,19 @@ struct Insets
 
 struct Border
 {
-	Insets<int> size; // Пока не используется
-	Insets<color_t> color;
+	Insets<int, 0> size; // Пока не используется
+	Insets<color_t, 0> color;
 
 	explicit Border()
-		: size(0), color(Color::black) {
+	{
+		setSize(0);
+		setColor(Color::black);
+	}
+
+	explicit Border(int size, color_t topLeft, color_t bottomRight)
+	{
+		setSize(size);
+		setColor(topLeft, bottomRight);
 	}
 
 	void setColor(color_t topLeft, color_t bottomRight)
@@ -83,6 +117,9 @@ struct Border
 		this->size.top = size;
 		this->size.bottom = size;
 	}
+
+	static Border defaultBorder;
+	static Border defaultBorderInverted;
 };
 
 enum class WidgetType
@@ -91,7 +128,8 @@ enum class WidgetType
 	WindowHeader,
 	WindowContent,
 	Button,
-	Label
+	Label,
+	TextInput
 };
 
 enum class HAlignment
@@ -118,6 +156,8 @@ public:
 		sourceRect = rect;
 	}
 
+	virtual ~Widget() = default;
+
 	void setSourceRect(const Rect2i& rect) {
 		sourceRect = rect;
 	}
@@ -134,13 +174,21 @@ public:
 		sourceRect.h = height;
 	}
 
+	void setWidth(int width)
+	{
+		sourceRect.w = width;
+	}
+
+	void setHeight(int height)
+	{
+		sourceRect.h = height;
+	}
+
 	void setAlign(HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top)
 	{
 		this->hAlign = hAlign;
 		this->vAlign = vAlign;
 	}
-
-	
 
 	Rect2i getAbsoluteRect() const {
 		return absoluteRect;
@@ -154,19 +202,44 @@ public:
 		return contentRect;
 	}
 
-	
+	void setDefaultBorder() {
+		this->border = Border::defaultBorder;
+	}
 
+	void setInvertedBorder() {
+		this->border = Border::defaultBorderInverted;
+	}
+
+	Size2i getMeasuredSize() const {
+		return measuredSize;
+	}
+
+	SizeMode getWidthMode() const {
+		return widthMode;
+	}
+
+	SizeMode getHeightMode() const {
+		return heightMode;
+	}
+	
 	WidgetType getType() const {
 		return type;
+	}
+
+	void setTextStyle(const TextStyle& textStyle) {
+		this->textStyle = textStyle;
 	}
 
 	void setAbsoluteRect(const Rect2i& rect, const Rect2i& parentRect);
 
 	void init();
 
-	void align(const Rect2i& parentRect);
+	void calculateLocalRect(const Rect2i& parentRect, const Size2i& allocatedSize);
 	
-	void layout(Rect2i parentRect, Rect2i parentViewport);
+	void measure();
+
+	void arrange(const Rect2i& parentRect, const Rect2i& parentViewport, const Size2i& allocatedSize);
+
 	void layout();
 
 	void draw(Canvas canvas);
@@ -184,12 +257,16 @@ public:
 	virtual void onMouseEnter();
 	virtual void onMouseLeave();
 
-	Insets<int> margin;
-	Insets<int> padding;
-
-	
+	Insets<int, 0> margin;
+	Insets<int, 0> padding;
 
 	Border border;
+
+	SizeMode widthMode = SizeMode::Auto;
+	SizeMode heightMode = SizeMode::Auto;
+
+	Size2i measuredSize;
+
 
 	color_t backgroundColor = Color::white;
 
@@ -201,13 +278,18 @@ protected:
 	Window& window;
 	const Font& font;
 
+	TextStyle textStyle;
+
 	HAlignment hAlign = HAlignment::Left;
 	VAlignment vAlign = VAlignment::Top;
 
 	virtual void drawBackground(Canvas& canvas, int width, int height);
 	virtual void drawBorder(Canvas& canvas, int width, int height);
 	virtual void drawContent(Canvas& canvas, int width, int height);
-
+	
+	virtual Size2i measureContent();
+	virtual void arrangeChildren();
+	
 private:
 
 	Rect2i sourceRect; // Исходная область (координаты относительно родителя)

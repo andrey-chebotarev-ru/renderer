@@ -1,4 +1,7 @@
 #include "ConsoleWindow.h"
+#include "Button.h"
+#include "Label.h"
+#include "TextInput.h"
 #include "common/Debug.h"
 
 void ConsoleWindow::init()
@@ -21,23 +24,28 @@ void ConsoleWindow::init()
 		"Button 2"
 	);
 
+	button2->setAlign(HAlignment::Left, VAlignment::Bottom);
+
 	button2->onClick = [&]() {
 		if (onButton2Click) {
 			onButton2Click();
 		}
 	};
 
+	textInput = createTextInput(
+		Rect2i(100, 10, 50, 50),
+		"test test test"
+	);
+
+
+
 	setTitle("First window");
 
 	addWidget(button1);
-	//addWidget(230, 150, &buttons[1]);
+	addWidget(button2);
+	//addWidget(textInput);
 
-	/*
-	updateLayout = [&]()
-		{
-			button1->setPos(0, 0, HAlignment::Right, VAlignment::Bottom);
-		};
-		*/
+	Window::init();
 }
 
 void ConsoleWindow::input(const std::string& text)

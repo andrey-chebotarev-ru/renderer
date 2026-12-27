@@ -42,29 +42,4 @@ struct GUIObject
 	bool operator != (const GUIObject& hover) {
 		return !(*this == hover);
 	}
-
-	std::string getEdgeName() const
-	{
-		if (resizeEdge == ResizeEdge::None) {
-			return "None";
-		}
-
-		std::string result;
-
-		if (resizeEdge & ResizeEdge::Top) {
-			result += " Top";
-		}
-		if (resizeEdge & ResizeEdge::Bottom) {
-			result += " Bottom";
-		}
-
-		if (resizeEdge & ResizeEdge::Left) {
-			result += " Left";
-		}
-		if (resizeEdge & ResizeEdge::Right) {
-			result += " Right";
-		}
-
-		return result;
-	}
 };

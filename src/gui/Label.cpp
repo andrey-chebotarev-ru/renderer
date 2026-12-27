@@ -2,25 +2,29 @@
 
 void Label::init(const std::string& text)
 {
-	this->text = text;
-
 	showBackground = false;
-	setSize(10, 10);
-	//mouseTransparent = true;
-}
 
-void Label::drawContent(Canvas& canvas, int width, int height)
-{
-	int textWidth = calculateTextWidth(text, font);
-	int textHeight = font.charHeight;
-
-	setSize(textWidth, textHeight);
+	border.setSize(0);
 
 	TextStyle textStyle = {
-		.font = font,
 		.color = Color::black,
 		.drawOutline = false
 	};
 
-	canvas.drawText(text, 0, 0, textStyle);
+	setTextStyle(textStyle);
+
+	setText(text);
+}
+
+Size2i Label::measureContent()
+{
+	return Size2i(
+		calculateTextWidth(text, font),
+		font.charHeight
+	);
+}
+
+void Label::drawContent(Canvas& canvas, int width, int height)
+{
+	canvas.drawText(text, 0, 0, font, textStyle);
 }

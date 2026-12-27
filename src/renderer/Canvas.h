@@ -10,8 +10,6 @@
 
 struct TextStyle
 {
-	const Font& font;
-
 	color_t color = Color::white;
 	
 	color_t outline = Color::black;
@@ -72,14 +70,14 @@ public:
 	template<bool drawOutline>
     void drawChar(uint8_t c, int posX, int posY, const ColorLUT& lut, const Font& font);
 
-    void drawText(const std::string& text, int x, int y, const TextStyle& style);
+    void drawText(const std::string& text, int x, int y, const Font& font, const TextStyle& textStyle);
 
 	template<typename... Args>
-	void printf(int x, int y, const TextStyle& style, std::format_string<Args...> format, Args&&... args)
+	void printf(int x, int y, const Font& font, const TextStyle& textStyle, std::format_string<Args...> format, Args&&... args)
 	{
 		std::string text = std::format(format, std::forward<Args>(args)...);
 
-		drawText(text, x, y, style);
+		drawText(text, x, y, font, textStyle);
 	}
 
 private:

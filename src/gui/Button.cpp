@@ -1,4 +1,7 @@
+#include "Window.h"
 #include "Button.h"
+
+#include "Label.h"
 
 #include "common/Debug.h"
 
@@ -9,13 +12,26 @@ void Button::init(const std::string& caption)
 	showBackground = true;
 	backgroundColor = buttonBackgroundColor;
 
-	border.setSize(1);
-	border.setColor(borderColorLight, borderColorDark);
+	setDefaultBorder();
 
-	padding.left = 5;
-	padding.right = 5;
-	padding.top = 5;
-	padding.bottom = 5;
+	label = window.createLabel(
+		Rect2i(0, 0, 20, 20),
+		caption
+	);
+
+	label->setAlign(HAlignment::Center, VAlignment::Center);
+	label->mouseTransparent = true;
+
+	addChild(label);
+
+	padding.set(5);
+}
+
+Size2i Button::measureContent()
+{
+	label->measure();
+
+	return label->getMeasuredSize();
 }
 
 void Button::drawContent(Canvas& canvas, int width, int height)
@@ -23,29 +39,25 @@ void Button::drawContent(Canvas& canvas, int width, int height)
 	int textWidth = calculateTextWidth(caption, font);
 	int textHeight = font.charHeight;
 
-	int centerX = width / 2;
-	int centerY = height / 2;
+	
+	label->setSize(textWidth, textHeight);
 
-	TextStyle textStyle = {
-		.font = font,
-		.color = Color::black,
-		.outline = buttonBackgroundColor
-	};
-
-	canvas.drawText(caption, centerX - textWidth / 2, centerY - textHeight / 2, textStyle);
+	//label->draw(canvas);
 }
 
 void Button::onMouseButtonDown(int x, int y)
 {
+	setInvertedBorder();
+
 	pressed = true;
-	border.setColor(borderColorDark, borderColorLight);
 }
 
 void Button::onMouseButtonUp(int x, int y)
 {
-	pressed = false;
-	border.setColor(borderColorLight, borderColorDark);
+	setDefaultBorder();
 
+	pressed = false;
+	
 	if (onClick && pointInside(x, y)) {
 		onClick();
 	}
@@ -54,13 +66,13 @@ void Button::onMouseButtonUp(int x, int y)
 void Button::onMouseEnter()
 {
 	if (pressed) {
-		border.setColor(borderColorDark, borderColorLight);
+		setInvertedBorder();
 	}
 }
 
 void Button::onMouseLeave()
 {
 	if (pressed) {
-		border.setColor(borderColorLight, borderColorDark);
+		setDefaultBorder();
 	}
 }

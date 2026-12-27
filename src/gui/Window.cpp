@@ -7,32 +7,40 @@
 #include "GuiManager.h"
 #include "WindowManager.h"
 
-void WindowHeader::init(const std::string& title)
+void WindowHeader::init()
 {
-	this->title = title;
-
 	showBackground = true;
+
+	titleLabel = window.createLabel(
+		Rect2i(0, 0, 10, 10),
+		window.getTitle()
+	);
+
+	titleLabel->setAlign(HAlignment::Left, VAlignment::Center);
+
+	TextStyle textStyle = {
+		.color = Color::white,
+		.outline = Color::black,
+		.drawOutline = true
+	};
+
+	titleLabel->setTextStyle(textStyle);
+
+	addChild(titleLabel);
 
 	padding.set(5, 0);
 }
 
 void WindowHeader::drawBackground(Canvas& canvas, int width, int height)
 {
-	color_t startColor = (active ? 0x198C : 0x528A);
-	color_t endColor = (active ? 0x64DB : 0xAD55);
+	color_t startColor = (window.isActive() ? 0x198C : 0x528A);
+	color_t endColor = (window.isActive() ? 0x64DB : 0xAD55);
 
 	canvas.drawGradientRect(Rect2i(0, 0, width, height), startColor, endColor, GradientDirection::Horizontal);
 }
 
 void WindowHeader::drawContent(Canvas& canvas, int width, int height)
 {
-	TextStyle textStyle = {
-		.font = font,
-		.color = Color::white,
-		.outline = Color::black
-	};
-
-	canvas.drawText(title, 0, height / 2 - font.charHeight / 2, textStyle);
 }
 
 void WindowContent::init()
@@ -56,6 +64,8 @@ void WindowRoot::init()
 Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::string& title, const Font& font)
 	: windowManager(windowManager), font(font)
 {
+	setTitle(title);
+
 	closeButton = createButton(
 		Rect2i(0, 0, 20, 20), "x"
 	);
@@ -74,8 +84,7 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 
 	header = createWidget<WindowHeader>(
 		Rect2i(0, 0, rect.w, headerHeight),
-		WidgetType::WindowHeader,
-		title
+		WidgetType::WindowHeader
 	);
 
 	content = createWidget<WindowContent>(
@@ -83,19 +92,27 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 		WidgetType::WindowContent
 	);
 
+	content->widthMode = SizeMode::Fill;
+	content->heightMode = SizeMode::Fill;
+
+	header->widthMode = SizeMode::Fill;
+	header->heightMode = SizeMode::Fixed;
 	header->setSize(rect.w, headerHeight);
 
+	root->widthMode = SizeMode::Fixed;
+	root->heightMode = SizeMode::Fixed;
 	root->addChild(header);
 	root->addChild(content);
 
 	header->addChild(closeButton);
-
-	layout();
 }
 
 void Window::init()
 {
+	layout();
 
+	minWidth = root->measuredSize.w;
+	minHeight = root->measuredSize.h;
 }
 
 Rect2i Window::getScreenRect() const
@@ -239,17 +256,9 @@ void Window::onClose()
 
 }
 
-bool Window::canResize(const Rect2i& rect, uint8_t edge)
-{
-	return (rect.w >= 150 && rect.h >= 150);
-}
-
 void Window::onResize()
 {
-	const Rect2i rect = getSourceRect();
 
-	header->setSize(rect.w, headerHeight);
-	content->setSize(rect.w, rect.h - headerHeight);
 }
 
 void Window::onMouseEnter(GUIObject object)

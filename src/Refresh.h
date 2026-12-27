@@ -97,7 +97,7 @@ public:
     {
         Timer timer;
 
-        TextStyle style{ font, Color::white, Color::black };
+        TextStyle style{ Color::white, Color::black };
 
         if (vidmode16) {
             static float copyBufferTime = 0, updateWindowSurfaceTime = 0;
@@ -117,7 +117,7 @@ public:
 
             const uint16_t* frameBuffer = renderer.getFrameBuffer();
 
-            renderer.getCanvas().printf(10, 300, style, "SDL_UpdateWindowSurface: {:.2f}ms", updateWindowSurfaceTime);
+            renderer.getCanvas().printf(10, 300, font, style, "SDL_UpdateWindowSurface: {:.2f}ms", updateWindowSurfaceTime);
 
             timer.reset();
 
@@ -148,7 +148,7 @@ public:
             static float renderTextureTime = 0;
             static float renderPresentTime = 0;
 
-            renderer.getCanvas().printf(10, 300, style, "SDL_UpdateTexture: {:.2f}ms\nSDL_RenderTexture: {:.2f}ms\nSDL_RenderPresent: {:.2f}ms", updateTextureTime, renderTextureTime, renderPresentTime);
+            renderer.getCanvas().printf(10, 300, font, style, "SDL_UpdateTexture: {:.2f}ms\nSDL_RenderTexture: {:.2f}ms\nSDL_RenderPresent: {:.2f}ms", updateTextureTime, renderTextureTime, renderPresentTime);
 
             SDL_UpdateTexture(sdlFramebufferTexture, nullptr, renderer.getFrameBuffer(), screenWidth * sizeof(uint16_t));
 
