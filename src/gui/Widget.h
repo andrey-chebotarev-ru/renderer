@@ -122,16 +122,6 @@ struct Border
 	static Border defaultBorderInverted;
 };
 
-enum class WidgetType
-{
-	Default,
-	WindowHeader,
-	WindowContent,
-	Button,
-	Label,
-	TextInput
-};
-
 enum class HAlignment
 {
 	Left,
@@ -150,10 +140,10 @@ class Widget
 {
 public:
 
-	explicit Widget(Window& window, const Rect2i& rect, const Font& font, WidgetType type)
-		: window(window), font(font), margin(0), padding(0), type(type)
+	explicit Widget(Window& window, const Font& font)
+		: window(window), font(font), margin(0), padding(0)
 	{
-		sourceRect = rect;
+
 	}
 
 	virtual ~Widget() = default;
@@ -210,9 +200,7 @@ public:
 		this->border = Border::defaultBorderInverted;
 	}
 
-	Size2i getMeasuredSize() const {
-		return measuredSize;
-	}
+	Size2i getMeasuredSize() const;
 
 	SizeMode getWidthMode() const {
 		return widthMode;
@@ -222,23 +210,67 @@ public:
 		return heightMode;
 	}
 	
-	WidgetType getType() const {
-		return type;
+
+	void setTextStyle(const TextStyle& color) {
+		textStyle = color;
 	}
 
-	void setTextStyle(const TextStyle& textStyle) {
-		this->textStyle = textStyle;
+	TextStyle getTextStyle() const {
+		return textStyle;
 	}
+
+	void setTextColor(color_t color) {
+		textStyle.color = color;
+	}
+
+	color_t getTextColor() const {
+		return textStyle.color;
+	}
+
+	void setTextOutlineColor(color_t color) {
+		textStyle.outline = color;
+	}
+
+	color_t getTextOutlineColor() const {
+		return textStyle.outline;
+	}
+
+	void setTextOutlineEnabled(bool enabled) {
+		textStyle.drawOutline = enabled;
+	}
+
+	bool isTextOutlineEnabled() const {
+		return textStyle.drawOutline;
+	}
+
+	void setHAlign(HAlignment alignment) {
+		hAlign = alignment;
+	}
+
+	HAlignment getHAlign() const {
+		return hAlign;
+	}
+
+	void setVAlign(VAlignment alignment) {
+		vAlign = alignment;
+	}
+
+	VAlignment getVAlign() const {
+		return vAlign;
+	}
+
+	Size2i calculateRequiredSize() const;
+	Size2i calculateArrangedSize(const Rect2i& contentRect) const;
 
 	void setAbsoluteRect(const Rect2i& rect, const Rect2i& parentRect);
 
 	void init();
 
-	void calculateLocalRect(const Rect2i& parentRect, const Size2i& allocatedSize);
+	void calculateLocalRect(const Rect2i& parentRect, const Rect2i& cell);
 	
 	void measure();
 
-	void arrange(const Rect2i& parentRect, const Rect2i& parentViewport, const Size2i& allocatedSize);
+	void arrange(const Rect2i& parentRect, const Rect2i& parentViewport, const Rect2i& cell);
 
 	void layout();
 
@@ -275,6 +307,8 @@ public:
 
 protected:
 
+	std::vector<Widget*> children;
+
 	Window& window;
 	const Font& font;
 
@@ -282,6 +316,9 @@ protected:
 
 	HAlignment hAlign = HAlignment::Left;
 	VAlignment vAlign = VAlignment::Top;
+
+	Rect2i widgetViewport;
+	Rect2i contentViewport;
 
 	virtual void drawBackground(Canvas& canvas, int width, int height);
 	virtual void drawBorder(Canvas& canvas, int width, int height);
@@ -300,15 +337,14 @@ private:
 	Rect2i clientRect; // Область с учетом толщины рамки (абсолютные координаты)
 	Rect2i contentRect; // Область содержимого с учетом отступов (абсолютные координаты)
 
-	Rect2i widgetViewport;
-	Rect2i contentViewport;
+
 
 	Widget* parent = nullptr;
 
 	bool visible = true;
 	bool contentVisible = true;
 
-	std::vector<Widget*> children;
+	Size2i getAlignmentExtent() const;
 
-	WidgetType type;
+	
 };

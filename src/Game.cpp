@@ -202,16 +202,24 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 
     guiManager.setScreenRect(Rect2i(0, 0, viewportWidth, viewportHeight));
 
-    consoleWindow = guiManager.createWindow<ConsoleWindow>(Rect2i(0, 0, 300, 300), "Console");
-    messageBox = guiManager.createWindow<MessageBox>(Rect2i(0, 0, 200, 100), "Test", "Test");
+    consoleWindow = guiManager.createWindow<ConsoleWindow>("test test test test test test test");
+    messageBox = guiManager.createWindow<MessageBox>("Message");
+
+    messageBox->setMessage("Message");
 
     consoleWindow->onButton1Click = [&]() {
         guiManager.showWindow(messageBox);
         };
 
+    consoleWindow->onButton2Click = [&]()
+        {
+            consoleWindow->setTitle("test test test test test test test");
+        };
+
     messageBox->onButtonClick = [&]() {
         guiManager.hideWindow(messageBox);
         };
+
 
     consoleWindow->setAlign(HAlignment::Center, VAlignment::Center);
     messageBox->setAlign(HAlignment::Center, VAlignment::Center);

@@ -13,14 +13,12 @@ public:
 	explicit WindowManager(GUIManager& guiManager);
 
 	template<typename T>
-	T* create(const Rect2i& rect, const std::string& title, const Font& font)
+	T* create(const Font& font)
 	{
 		static_assert(std::is_base_of_v<Window, T>);
 
 		auto window = std::make_unique<T>(
 			*this,
-			rect,
-			title,
 			font
 		);
 

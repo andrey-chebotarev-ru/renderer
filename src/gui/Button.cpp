@@ -5,26 +5,31 @@
 
 #include "common/Debug.h"
 
-void Button::init(const std::string& caption)
+void Button::init()
 {
-	this->caption = caption;
-
 	showBackground = true;
 	backgroundColor = buttonBackgroundColor;
 
 	setDefaultBorder();
 
-	label = window.createLabel(
-		Rect2i(0, 0, 20, 20),
-		caption
-	);
+	label = window.createLabel();
 
 	label->setAlign(HAlignment::Center, VAlignment::Center);
 	label->mouseTransparent = true;
 
+	
+
 	addChild(label);
 
 	padding.set(5);
+}
+
+void Button::setText(const std::string& text) {
+	label->setText(text);
+}
+
+std::string Button::getText() const {
+	return label->getText();
 }
 
 Size2i Button::measureContent()
@@ -36,13 +41,7 @@ Size2i Button::measureContent()
 
 void Button::drawContent(Canvas& canvas, int width, int height)
 {
-	int textWidth = calculateTextWidth(caption, font);
-	int textHeight = font.charHeight;
 
-	
-	label->setSize(textWidth, textHeight);
-
-	//label->draw(canvas);
 }
 
 void Button::onMouseButtonDown(int x, int y)

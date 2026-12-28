@@ -148,6 +148,9 @@
     <ClCompile Include="src\gui\TextInput.cpp">
       <Filter>gui</Filter>
     </ClCompile>
+    <ClCompile Include="src\gui\Container.cpp">
+      <Filter>gui</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\renderer\BSP.h">
@@ -296,6 +299,9 @@
       <Filter>gui</Filter>
     </ClInclude>
     <ClInclude Include="src\gui\TextInput.h">
+      <Filter>gui</Filter>
+    </ClInclude>
+    <ClInclude Include="src\gui\Container.h">
       <Filter>gui</Filter>
     </ClInclude>
   </ItemGroup>

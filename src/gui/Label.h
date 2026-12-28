@@ -7,10 +7,14 @@ class Label : public Widget
 public:
 	using Widget::Widget;
 
-	void init(const std::string& text);
+	void init();
 
 	void setText(const std::string& text) {
 		this->text = text;
+	}
+
+	std::string getText() const {
+		return text;
 	}
 
 protected:

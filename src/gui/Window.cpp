@@ -11,20 +11,15 @@ void WindowHeader::init()
 {
 	showBackground = true;
 
-	titleLabel = window.createLabel(
-		Rect2i(0, 0, 10, 10),
-		window.getTitle()
-	);
+	titleLabel = window.createLabel();
 
 	titleLabel->setAlign(HAlignment::Left, VAlignment::Center);
 
-	TextStyle textStyle = {
-		.color = Color::white,
-		.outline = Color::black,
-		.drawOutline = true
-	};
+	titleLabel->setTextColor(Color::white);
+	titleLabel->setTextOutlineColor(Color::black);
+	titleLabel->setTextOutlineEnabled(true);
 
-	titleLabel->setTextStyle(textStyle);
+	titleLabel->mouseTransparent = true;
 
 	addChild(titleLabel);
 
@@ -43,6 +38,8 @@ void WindowHeader::drawContent(Canvas& canvas, int width, int height)
 {
 }
 
+constexpr int headerHeight = 30;
+
 void WindowContent::init()
 {
 	showBackground = true;
@@ -51,24 +48,34 @@ void WindowContent::init()
 	padding.set(10);
 }
 
-constexpr int headerHeight = 30;
 
-void WindowRoot::init()
+
+void WindowRoot::init(WindowContent* content, WindowHeader* header)
 {
+	this->content = content;
+	this->header = header;
+
 	showBackground = false;
 
 	border.setColor(borderColorDark);
 	border.setSize(1);
 }
 
-Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::string& title, const Font& font)
+Size2i WindowRoot::measureContent()
+{
+	header->measure();
+	content->measure();
+
+	int width = std::max(content->measuredSize.w, header->measuredSize.w);
+	int height = content->measuredSize.h + header->measuredSize.h;
+
+	return { width, height };
+}
+
+Window::Window(WindowManager& windowManager, const Font& font)
 	: windowManager(windowManager), font(font)
 {
-	setTitle(title);
-
-	closeButton = createButton(
-		Rect2i(0, 0, 20, 20), "x"
-	);
+	closeButton = createButton("x");
 
 	closeButton->setAlign(HAlignment::Right, VAlignment::Center);
 
@@ -77,30 +84,24 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 			this->close();
 		};
 
+	header = createWidget<WindowHeader>();
+
+	content = createWidget<WindowContent>();
+
 	root = createWidget<WindowRoot>(
-		rect,
-		WidgetType::Default
-	);
-
-	header = createWidget<WindowHeader>(
-		Rect2i(0, 0, rect.w, headerHeight),
-		WidgetType::WindowHeader
-	);
-
-	content = createWidget<WindowContent>(
-		Rect2i(0, headerHeight, rect.w, rect.h - headerHeight),
-		WidgetType::WindowContent
+		content,
+		header
 	);
 
 	content->widthMode = SizeMode::Fill;
 	content->heightMode = SizeMode::Fill;
+	content->setPos(0, headerHeight);
 
 	header->widthMode = SizeMode::Fill;
 	header->heightMode = SizeMode::Fixed;
-	header->setSize(rect.w, headerHeight);
-
-	root->widthMode = SizeMode::Fixed;
-	root->heightMode = SizeMode::Fixed;
+	header->setPos(0, 0);
+	header->setHeight(headerHeight);
+	
 	root->addChild(header);
 	root->addChild(content);
 
@@ -109,10 +110,20 @@ Window::Window(WindowManager& windowManager, const Rect2i& rect, const std::stri
 
 void Window::init()
 {
-	layout();
+	root->widthMode = SizeMode::Auto;
+	root->heightMode = SizeMode::Auto;
 
-	minWidth = root->measuredSize.w;
-	minHeight = root->measuredSize.h;
+	root->measure();
+
+	const Size2i size = root->getMeasuredSize();
+
+	setSize(size);
+
+	minWidth = size.w;
+	minHeight = size.h;
+
+	root->widthMode = SizeMode::Fixed;
+	root->heightMode = SizeMode::Fixed;
 }
 
 Rect2i Window::getScreenRect() const
@@ -191,6 +202,7 @@ GUIObject Window::findObject(int x, int y)
 
 		result.window = this;
 
+		// Определяем попал ли курсов в область изменения размера окна
 		if (resizable) {
 			result.resizeEdge = findResizeAreas(windowRect, x, y);
 		}
@@ -198,32 +210,19 @@ GUIObject Window::findObject(int x, int y)
 		if (result.resizeEdge != ResizeEdge::None) {
 			result.type = GUIObjectType::WindowResize;
 		}
-		else {
-			Widget* widget = findWidget(x, y);
+		else
+		{
+			result.widget = findWidget(x, y);
 
-			if (widget == nullptr) {
+			// Курсор в области заголовка, пустой области окна или навден на какой-то виджет
+			if (result.widget == header) {
+				result.type = GUIObjectType::WindowHeader;
+			}
+			else if (result.widget == content) {
 				result.type = GUIObjectType::Window;
 			}
 			else {
-				Rect2i widgetRect = widget->getAbsoluteRect();
-
-				result.widget = widget;
-
-				if (widget->getType() == WidgetType::WindowHeader) {
-					result.type = GUIObjectType::WindowHeader;
-				}
-				else if (widget->getType() == WidgetType::WindowContent) {
-
-					if (result.resizeEdge != ResizeEdge::None) {
-						result.type = GUIObjectType::WindowResize;
-					}
-					else {
-						result.type = GUIObjectType::Window;
-					}
-				}
-				else {
-					result.type = GUIObjectType::Widget;
-				}
+				result.type = GUIObjectType::Widget;
 			}
 		}
 	}

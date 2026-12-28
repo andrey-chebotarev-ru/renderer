@@ -1,19 +1,12 @@
 #include "MessageBox.h"
 #include "common/Debug.h"
 
-void MessageBox::init(const std::string& message)
+void MessageBox::init()
 {
-	messageLabel = createLabel(
-		Rect2i(0, 0, 10, 10)
-	);
+	messageLabel = createLabel();
 
-	messageLabel->setText(message);
-
-	button = createButton(
-		Rect2i(0, 0, 70, 40),
-		"OK"
-	);
-
+	button = createButton("OK");
+	button->setPos(0, 10);
 	button->setAlign(HAlignment::Center, VAlignment::Center);
 
 	button->onClick = [&]() {

@@ -17,6 +17,14 @@ public:
 
 	void init();
 
+	void setTitle(const std::string& title) {
+		titleLabel->setText(title);
+	}
+
+	std::string getTitle() const {
+		return titleLabel->getText();
+	}
+
 protected:
 
 	void drawBackground(Canvas& canvas, int width, int height) override;
@@ -40,21 +48,25 @@ class WindowRoot : public Widget
 public:
 	using Widget::Widget;
 
-	void init();
+	void init(WindowContent* content, WindowHeader* header);
+	Size2i measureContent() override;
+
+private:
+	
+	WindowContent* content;
+	WindowHeader* header;
 };
 
 class Window
 {
 public:
 
-	
-
-	explicit Window(WindowManager& windowManager, const Rect2i& rect, const std::string& title, const Font& font);
+	explicit Window(WindowManager& windowManager, const Font& font);
 
 	virtual ~Window() = default;
 
 	void setTitle(const std::string& title) {
-		this->title = title;
+		header->setTitle(title);
 	}
 
 	void setActive(bool active) {
@@ -78,7 +90,7 @@ public:
 	}
 
 	std::string getTitle() const {
-		return title;
+		return header->getTitle();
 	}
 
 	Rect2i getScreenRect() const;
@@ -103,7 +115,13 @@ public:
 		return active;
 	}
 
+	void setSize(const Size2i& size) {
+		root->setSize(size.w, size.h);
+	}
 
+	void setSize(int w, int h) {
+		root->setSize(w, h);
+	}
 
 	int getMinWidth() const {
 		return minWidth;
@@ -113,18 +131,23 @@ public:
 		return minHeight;
 	}
 
+	Rect2i getHeaderAbsoluteRect() const {
+		return header->getAbsoluteRect();
+	}
+
+	Rect2i getContentAbsoluteRect() const {
+		return content->getAbsoluteRect();
+	}
+
 	template<typename T, typename... Args>
-	T* createWidget(const Rect2i& rect, WidgetType type, Args&&... args)
+	T* createWidget(Args&&... args)
 	{
 		static_assert(std::is_base_of_v<Widget, T>);
 
 		auto widget = std::make_unique<T>(
 			*this,
-			rect,
-			font,
-			type
+			font
 		);
-
 		
 		T* ptr = widget.get();
 
@@ -137,16 +160,22 @@ public:
 		return ptr;
 	}
 
-	Button* createButton(const Rect2i& rect, const std::string& caption = "") {
-		return createWidget<Button>(rect, WidgetType::Button, caption);
+	Button* createButton(const std::string& text = "") {
+		Button* button = createWidget<Button>();
+		button->setText(text);
+		return button;
 	}
 
-	Label* createLabel(const Rect2i& rect, const std::string& text = "") {
-		return createWidget<Label>(rect, WidgetType::Label, text);
+	Label* createLabel(const std::string& text = "") {
+		Label* label = createWidget<Label>();
+		label->setText(text);
+		return label;
 	}
 
-	TextInput* createTextInput(const Rect2i& rect, const std::string& text = "") {
-		return createWidget<TextInput>(rect, WidgetType::TextInput, text);
+	TextInput* createTextInput(const std::string& text = "") {
+		TextInput* textInput = createWidget<TextInput>();
+		textInput->setText(text);
+		return textInput;
 	}
 
 	void init();
@@ -180,8 +209,6 @@ protected:
 	const Font& font;
 
 	std::vector<std::unique_ptr<Widget>> widgets;
-
-	std::string title;
 	
 	bool resizable = true;
 	bool active = true;

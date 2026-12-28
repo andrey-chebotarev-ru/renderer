@@ -1,6 +1,6 @@
 #include "TextInput.h"
 
-void TextInput::init(const std::string& text)
+void TextInput::init()
 {
 	showBackground = true;
 	backgroundColor = Color::white;
@@ -8,8 +8,6 @@ void TextInput::init(const std::string& text)
 	setDefaultBorder();
 
 	setAlign(HAlignment::Left, VAlignment::Center);
-
-	setText(text);
 }
 
 void TextInput::drawContent(Canvas& canvas, int width, int height)

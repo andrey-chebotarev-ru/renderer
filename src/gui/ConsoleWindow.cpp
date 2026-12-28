@@ -2,16 +2,18 @@
 #include "Button.h"
 #include "Label.h"
 #include "TextInput.h"
+#include "Container.h"
+
 #include "common/Debug.h"
 
 void ConsoleWindow::init()
 {
 	button1 = createButton(
-		Rect2i(Rect2i(0, 0, 100, 40)),
 		"Button 1"
 	);
 
-	button1->setAlign(HAlignment::Right, VAlignment::Bottom);
+
+	button1->setAlign(HAlignment::Left, VAlignment::Top);
 
 	button1->onClick = [&]() {
 		if (onButton1Click) {
@@ -19,12 +21,15 @@ void ConsoleWindow::init()
 		}
 	};
 
+	button1->widthMode = SizeMode::Fill;
+
 	button2 = createButton(
-		Rect2i(Rect2i(0, 0, 100, 40)),
 		"Button 2"
 	);
 
-	button2->setAlign(HAlignment::Left, VAlignment::Bottom);
+	//button2->setAlign(HAlignment::Right, VAlignment::Bottom);
+
+	//button2->widthMode = SizeMode::Fill;
 
 	button2->onClick = [&]() {
 		if (onButton2Click) {
@@ -33,16 +38,23 @@ void ConsoleWindow::init()
 	};
 
 	textInput = createTextInput(
-		Rect2i(100, 10, 50, 50),
-		"test test test"
+		"test test test test test test test"
 	);
 
+	container = createWidget<Container>();
 
+	container = createWidget<Container>();
 
-	setTitle("First window");
+	container->widthMode = SizeMode::Fill;
 
-	addWidget(button1);
-	addWidget(button2);
+	container->addChild(button1);
+	container->addChild(button2);
+
+	addWidget(container);
+	setTitle("First");
+
+	//addWidget(button1);
+	//addWidget(button2);
 	//addWidget(textInput);
 
 	Window::init();

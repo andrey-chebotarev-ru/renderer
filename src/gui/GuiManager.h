@@ -27,15 +27,15 @@ public:
 	}
 
 	template<typename T, typename... Args>
-	T* createWindow(const Rect2i& rect, const std::string& title, Args&&... args)
+	T* createWindow(const std::string& title, Args&&... args)
 	{
 		T* ptr = windowManager.create<T>(
-			rect,
-			title,
 			font
 		);
 
 		ptr->init(std::forward<Args>(args)...);
+		ptr->setTitle(title);
+		ptr->layout();
 
 		return ptr;
 	}

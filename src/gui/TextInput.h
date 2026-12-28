@@ -7,7 +7,7 @@ class TextInput : public Widget
 public:
 	using Widget::Widget;
 
-	void init(const std::string& text);
+	void init();
 
 	void setText(const std::string& text) {
 		this->text = text;

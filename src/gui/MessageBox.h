@@ -16,7 +16,15 @@ class MessageBox : public Window
 public:
 	using Window::Window;
 
-	void init(const std::string& message);
+	void init();
+
+	void setMessage(const std::string& message) {
+		messageLabel->setText(message);
+	}
+
+	std::string getMessage() const {
+		return messageLabel->getText();
+	}
 
 	std::function<void()> onButtonClick;
 

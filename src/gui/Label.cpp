@@ -1,19 +1,13 @@
 #include "Label.h"
 
-void Label::init(const std::string& text)
+void Label::init()
 {
 	showBackground = false;
 
 	border.setSize(0);
 
-	TextStyle textStyle = {
-		.color = Color::black,
-		.drawOutline = false
-	};
-
-	setTextStyle(textStyle);
-
-	setText(text);
+	setTextColor(Color::black);
+	setTextOutlineEnabled(false);
 }
 
 Size2i Label::measureContent()

@@ -17,6 +17,72 @@ int calculateTextWidth(const std::string& text, const Font& font)
 	return width;// +font.chars['|'].width;
 }
 
+/*
+* Собственные размеры виджета (минимально допустимые)
+*/
+Size2i Widget::getMeasuredSize() const {
+	return measuredSize;
+}
+
+/*
+* Дополнительное пространства из-за смещения (выравнивания)
+*/
+Size2i Widget::getAlignmentExtent() const
+{
+	const Rect2i rect = getSourceRect();
+	Size2i extent;
+
+	extent.w =
+		hAlign == HAlignment::Center
+		? 2 * std::abs(rect.x)
+		: rect.x;
+
+	extent.h =
+		vAlign == VAlignment::Center
+		? 2 * std::abs(rect.y)
+		: rect.y;
+
+	return extent;
+}
+
+/*
+* Вычисление необходимого пространства в родителе с учетом положения
+*/
+Size2i Widget::calculateRequiredSize() const
+{
+	Size2i measure = getMeasuredSize();
+	const Size2i extent = getAlignmentExtent();
+
+	// Добавляем положение виджета к его исходным размерам
+	measure.w += extent.w;
+	measure.h += extent.h;
+
+	return measure;
+}
+
+/*
+* Вычисление итогового размера виджета с учетом доступной области
+*/
+Size2i Widget::calculateArrangedSize(const Rect2i& parentContentRect) const
+{
+	const Size2i measure = getMeasuredSize();
+	const Size2i extent = getAlignmentExtent();
+
+	Size2i arranged;
+
+	arranged.w =
+		widthMode == SizeMode::Fill
+		? std::max(0, parentContentRect.w - extent.w)
+		: measure.w;
+
+	arranged.h =
+		heightMode == SizeMode::Fill
+		? std::max(0, parentContentRect.h - extent.h)
+		: measure.h;
+
+	return arranged;
+}
+
 void Widget::setAbsoluteRect(const Rect2i& rect, const Rect2i& parentRect)
 {
 	sourceRect = rect;
@@ -45,7 +111,7 @@ void Widget::init()
 
 }
 
-void Widget::calculateLocalRect(const Rect2i& parentRect, const Size2i& allocatedSize)
+void Widget::calculateLocalRect(const Rect2i& parentRect, const Rect2i& cell)
 {
 	int offsetX = 0;
 	int offsetY = 0;
@@ -53,26 +119,44 @@ void Widget::calculateLocalRect(const Rect2i& parentRect, const Size2i& allocate
 	int x = sourceRect.x;
 	int y = sourceRect.y;
 
+	const int extentX =
+		hAlign == HAlignment::Center
+		? std::abs(x) * 2 : x;
+
+	const int extentY =
+		vAlign == VAlignment::Center
+		? std::abs(y) * 2 : y;
+
+	const int width =
+		widthMode == SizeMode::Fill
+		? std::max(0, cell.w - extentX)
+		: measuredSize.w;
+
+	const int height =
+		heightMode == SizeMode::Fill
+		? std::max(0, cell.h - extentY)
+		: measuredSize.h;
+
 	if (hAlign == HAlignment::Center) {
-		offsetX = parentRect.w / 2 - allocatedSize.w / 2;
+		offsetX = cell.w / 2 - width / 2;
 	}
 	else if (hAlign == HAlignment::Right) {
 		x = -x;
-		offsetX = parentRect.w - allocatedSize.w;
+		offsetX = cell.w - width;
 	}
 
 	if (vAlign == VAlignment::Center) {
-		offsetY = parentRect.h / 2 - allocatedSize.h / 2;
+		offsetY = cell.h / 2 - height / 2;
 	}
-	else if (vAlign == VAlignment::Bottom) {
+	else if (vAlign == VAlignment::Center) {
 		y = -y;
-		offsetY = parentRect.h - allocatedSize.h;
+		offsetY = cell.h - height;
 	}
 
-	localRect.x = x + offsetX;
-	localRect.y = y + offsetY;
-	localRect.w = allocatedSize.w;
-	localRect.h = allocatedSize.h;
+	localRect.x = cell.x - parentRect.x + x + offsetX;
+	localRect.y = cell.y - parentRect.y + y + offsetY;
+	localRect.w = width;
+	localRect.h = height;
 }
 
 /*
@@ -94,10 +178,10 @@ void Widget::measure()
 	}
 }
 
-void Widget::arrange(const Rect2i& parentRect, const Rect2i& parentViewport, const Size2i& allocatedSize)
+void Widget::arrange(const Rect2i& parentRect, const Rect2i& parentViewport, const Rect2i& cell)
 {
 	// Вычисляем область с учетом выравнивания
-	calculateLocalRect(parentRect, allocatedSize);
+	calculateLocalRect(parentRect, cell);
 
 	// Вычисляем область в экранных координатах
 	absoluteRect.x = parentRect.x + localRect.x;
@@ -137,7 +221,7 @@ void Widget::layout()
 
 	measure();
 
-	arrange(screenRect, screenRect, measuredSize);
+	arrange(screenRect, screenRect, screenRect);
 }
 
 void Widget::draw(Canvas canvas)
@@ -207,26 +291,15 @@ Size2i Widget::measureContent()
 {
 	Size2i size{};
 
-	// Вычисляем размеры опоясывающего прямоугольника
+	// Вычисляем размеры прямоугольника, опоясывающего все дочерние виджеты
 	for (auto& child : children) {
 		
 		child->measure();
 		
-		const Rect2i rect = child->getSourceRect();
-		const Size2i measure = child->getMeasuredSize();
+		const Size2i childSize = child->calculateRequiredSize();
 
-		const int offsetX =
-			child->hAlign == HAlignment::Center
-			? 2 * std::abs(rect.x)
-			: rect.x;
-
-		const int offsetY =
-			child->vAlign == VAlignment::Center
-			? 2 * std::abs(rect.y)
-			: rect.y;
-
-		size.w = std::max(size.w, measure.w + offsetX);
-		size.h = std::max(size.h, measure.h + offsetY);
+		size.w = std::max(size.w, childSize.w);
+		size.h = std::max(size.h, childSize.h);
 	}
 
 	return size;
@@ -234,33 +307,10 @@ Size2i Widget::measureContent()
 
 void Widget::arrangeChildren()
 {
-	// Устанавливаем размеры дочерних виджетов как минимально возможные (или fixed)
-	// Если mode == fill, то устанавливаем размеры родителя, но так чтобы виджет не вышел за границы
 	for (auto& child : children) {
-		const Size2i measure = child->getMeasuredSize();
-		const Rect2i rect = child->getSourceRect();
+		//Size2i arranged = child->calculateArrangedSize(contentRect);
 
-		const int offsetX =
-			child->hAlign == HAlignment::Center
-			? 2 * std::abs(rect.x)
-			: rect.x;
-
-		const int offsetY =
-			child->vAlign == VAlignment::Center
-			? 2 * std::abs(rect.y)
-			: rect.y;
-
-		const int width =
-			child->widthMode == SizeMode::Fill
-			? std::max(0, contentRect.w - offsetX)
-			: measure.w;
-
-		const int height =
-			child->heightMode == SizeMode::Fill
-			? std::max(0, contentRect.h - offsetY)
-			: measure.h;
-
-		child->arrange(contentRect, contentViewport, {width, height});
+		child->arrange(contentRect, contentViewport, contentRect);
 	}
 }
 

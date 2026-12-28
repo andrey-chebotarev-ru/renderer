@@ -9,9 +9,11 @@ class Button : public Widget
 public:
 	using Widget::Widget;
 	
-	void init(const std::string& caption);
+	void init();
 
-	std::string caption;
+	void setText(const std::string& text);
+
+	std::string getText() const;
 
 	std::function<void()> onClick;
 
