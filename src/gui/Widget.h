@@ -152,26 +152,30 @@ public:
 		sourceRect = rect;
 	}
 
-	void setPos(int x, int y)
+	Widget* setPos(int x, int y)
 	{
 		sourceRect.x = x;
 		sourceRect.y = y;
+		return this;
 	}
 
-	void setSize(int width, int height)
+	Widget* setSize(int width, int height)
 	{
 		sourceRect.w = width;
 		sourceRect.h = height;
+		return this;
 	}
 
-	void setWidth(int width)
+	Widget* setWidth(int width)
 	{
 		sourceRect.w = width;
+		return this;
 	}
 
-	void setHeight(int height)
+	Widget* setHeight(int height)
 	{
 		sourceRect.h = height;
+		return this;
 	}
 
 	void setAlign(HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top)
@@ -201,15 +205,6 @@ public:
 	}
 
 	Size2i getMeasuredSize() const;
-
-	SizeMode getWidthMode() const {
-		return widthMode;
-	}
-
-	SizeMode getHeightMode() const {
-		return heightMode;
-	}
-	
 
 	void setTextStyle(const TextStyle& color) {
 		textStyle = color;
@@ -243,20 +238,40 @@ public:
 		return textStyle.drawOutline;
 	}
 
-	void setHAlign(HAlignment alignment) {
+	Widget* setHAlign(HAlignment alignment) {
 		hAlign = alignment;
+		return this;
 	}
 
 	HAlignment getHAlign() const {
 		return hAlign;
 	}
 
-	void setVAlign(VAlignment alignment) {
+	Widget* setVAlign(VAlignment alignment) {
 		vAlign = alignment;
+		return this;
 	}
 
 	VAlignment getVAlign() const {
 		return vAlign;
+	}
+
+	Widget* setWidthMode(SizeMode mode) {
+		widthMode = mode;
+		return this;
+	}
+
+	SizeMode getWidthMode() const {
+		return widthMode;
+	}
+
+	Widget* setHeightMode(SizeMode mode) {
+		heightMode = mode;
+		return this;
+	}
+
+	SizeMode getHeightMode() const {
+		return heightMode;
 	}
 
 	Size2i calculateRequiredSize() const;

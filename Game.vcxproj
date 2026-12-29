@@ -199,6 +199,7 @@
     <ClCompile Include="src\common\Vertex.cpp" />
     <ClCompile Include="src\Game.cpp" />
     <ClCompile Include="src\gui\Button.cpp" />
+    <ClCompile Include="src\gui\Cell.cpp" />
     <ClCompile Include="src\gui\ConsoleWindow.cpp" />
     <ClCompile Include="src\gui\Container.cpp" />
     <ClCompile Include="src\gui\GUIManager.cpp" />
@@ -248,6 +249,7 @@
     <ClInclude Include="src\common\Vector.h" />
     <ClInclude Include="src\common\Vertex.h" />
     <ClInclude Include="src\gui\Button.h" />
+    <ClInclude Include="src\gui\Cell.h" />
     <ClInclude Include="src\gui\ConsoleWindow.h" />
     <ClInclude Include="src\gui\Container.h" />
     <ClInclude Include="src\gui\GUIManager.h" />

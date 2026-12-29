@@ -21,7 +21,35 @@ void WindowHeader::init()
 
 	titleLabel->mouseTransparent = true;
 
-	addChild(titleLabel);
+	closeButton = window.createButton("x");
+
+	closeButton->setAlign(HAlignment::Right, VAlignment::Center);
+
+	closeButton->onClick = [&]()
+		{
+			window.close();
+		};
+
+	Cell* titleCell = window.createCell(titleLabel);
+	
+	titleCell->setWidthMode(SizeMode::Auto);
+	titleCell->setHeightMode(SizeMode::Fill);
+
+	Cell* controlCell = window.createCell(closeButton);
+
+	controlCell->setWidthMode(SizeMode::Fill);
+	controlCell->setHeightMode(SizeMode::Fill);
+	titleCell->mouseTransparent = true;
+
+	container = window.createWidget<Container>();
+
+	container->widthMode = SizeMode::Fill;
+
+	container->mouseTransparent = true;
+	container->addCell(titleCell);
+	container->addCell(controlCell);
+
+	addChild(container);
 
 	padding.set(5, 0);
 }
@@ -75,15 +103,6 @@ Size2i WindowRoot::measureContent()
 Window::Window(WindowManager& windowManager, const Font& font)
 	: windowManager(windowManager), font(font)
 {
-	closeButton = createButton("x");
-
-	closeButton->setAlign(HAlignment::Right, VAlignment::Center);
-
-	closeButton->onClick = [&]()
-		{
-			this->close();
-		};
-
 	header = createWidget<WindowHeader>();
 
 	content = createWidget<WindowContent>();
@@ -104,11 +123,14 @@ Window::Window(WindowManager& windowManager, const Font& font)
 	
 	root->addChild(header);
 	root->addChild(content);
-
-	header->addChild(closeButton);
 }
 
 void Window::init()
+{
+	
+}
+
+void Window::adjustSize()
 {
 	root->widthMode = SizeMode::Auto;
 	root->heightMode = SizeMode::Auto;

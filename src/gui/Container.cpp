@@ -1,5 +1,7 @@
 #include "Container.h"
 
+#include "Cell.h"
+
 #include "common/Debug.h"
 #include <algorithm>
 
@@ -7,9 +9,6 @@ void Container::init()
 {
 	showBackground = false;
 	backgroundColor = buttonBackgroundColor;
-
-	border.setColor(Color::black);
-	border.setSize(1);
 }
 
 Size2i Container::measureContent()
@@ -38,65 +37,105 @@ void Container::arrangeChildren()
 
 	// Доступное место - будем уменьшать по мере создания ячеек
 	int availableSize = contentRect.w;
-
-	std::vector<Rect2i> cells(children.size());
+	int totalSize = contentRect.w;
 
 	int fillCount = 0;
+
+	cellRects.clear();
+	cellRects.resize(children.size());
 
 	// Первый проход: заполняем ячейки минимальным размером каждого дочернего элемента
 	for (int idx = 0; idx < children.size(); idx++) {
 
-		const Widget* child = children[idx];
-		Rect2i& cell = cells[idx];
+		const Cell* cell = static_cast<Cell*>(children[idx]);
+		Rect2i& cellRect = cellRects[idx];
 
-		const Size2i requiredSize = child->calculateRequiredSize();
+		const Size2i requiredSize = cell->calculateRequiredSize();
 
-		cell.w = requiredSize.w;
-		cell.h = requiredSize.h;
+		cellRect.w = requiredSize.w;
+		cellRect.h = requiredSize.h;
 
-		if (child->getWidthMode() == SizeMode::Fill) {
+		if (cell->getWidthMode() == SizeMode::Fill)
+		{
 			// Подсчитываем количество виджетов с fill для дальнейшего распределения
 			fillCount++;
 		}
 
 		// Размер может стать отрицательным!
-		availableSize -= cell.w;
+		availableSize -= cellRect.w;
 	}
 
 	availableSize = std::max(0, availableSize);
 
-	int x = contentRect.x;
+	
 
-	// Второй проход: распределяем оставшиеся пространству между fill-виджетами, вычисляем координаты каждой ячейки
+	totalSize = availableSize;
+
+	// Второй проход: распределяем остаток пространства между fill-виджетами с непустой пропорцией
 	for (int idx = 0; idx < children.size(); idx++) {
 
-		Widget* child = children[idx];
-		Rect2i& cell = cells[idx];
+		Cell* cell = static_cast<Cell*>(children[idx]);
+		Rect2i& cellRect = cellRects[idx];
 		
-		if (child->getWidthMode() == SizeMode::Fill) {
+		if (cell->getWidthMode() == SizeMode::Fill && cell->getWeight() > 0)
+		{
+			// Высчитываем добавленное пространство исходя из пропорции
+			int extraWidth = totalSize * cell->getWeight();
+
+			cellRect.w += extraWidth;
+			availableSize -= extraWidth;
+
+			fillCount--;
+		}
+	}
+
+	int x = contentRect.x;
+
+	// Третий проход: равномерно распределяем остаток пространства между fill-виджетами с пустой пропорцией
+	// Вычисляем координаты
+	for (int idx = 0; idx < children.size(); idx++) {
+
+		Cell* cell = static_cast<Cell*>(children[idx]);
+		Rect2i& cellRect = cellRects[idx];
+
+		if (cell->getWidthMode() == SizeMode::Fill && cell->getWeight() == 0)
+		{
 			// Для простоты пока что распределим грубо поровну
 			int extraWidth = availableSize / fillCount;
 
-			cell.w += extraWidth;
-			availableSize -= extraWidth; // Можно досрочно завершить цикл если достурный размер уже нулевой
+			cellRect.w += extraWidth;
+			availableSize -= extraWidth; // Можно досрочно завершить цикл если доступный размер уже нулевой
 
 			fillCount--;
 		}
 
-		cell.x = x;
-		cell.y = contentRect.y;
+		cellRect.x = x;
+		cellRect.y = contentRect.y;
 
 		// Высота одна и та же - виджета с максимальной высотой
-		cell.h = contentRect.h;
+		cellRect.h = contentRect.h;
 
-		x += cell.w;
+		x += cellRect.w;
 
-		// Теперь нужно передавать ячейку
-		child->arrange(contentRect, contentViewport, cell);
+		cell->arrange(contentRect, contentViewport, cellRect);
 	}
 }
 
 void Container::drawContent(Canvas& canvas, int width, int height)
 {
+	/*
+	Rect2i contentRect = getContentRect();
 
+	for (auto cellRect : cellRects) {	
+		cellRect.x -= contentRect.x;
+		cellRect.y -= contentRect.y;
+
+		canvas.drawRect(cellRect, Color::black);
+	}
+	*/
+}
+
+void Container::addCell(Cell* cell)
+{
+	Widget::addChild(cell);
 }

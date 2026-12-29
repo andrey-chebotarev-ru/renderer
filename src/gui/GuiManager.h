@@ -35,6 +35,7 @@ public:
 
 		ptr->init(std::forward<Args>(args)...);
 		ptr->setTitle(title);
+		ptr->adjustSize();
 		ptr->layout();
 
 		return ptr;

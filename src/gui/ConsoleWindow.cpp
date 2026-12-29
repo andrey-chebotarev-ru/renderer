@@ -13,7 +13,7 @@ void ConsoleWindow::init()
 	);
 
 
-	button1->setAlign(HAlignment::Left, VAlignment::Top);
+	button1->setAlign(HAlignment::Center, VAlignment::Center);
 
 	button1->onClick = [&]() {
 		if (onButton1Click) {
@@ -21,13 +21,13 @@ void ConsoleWindow::init()
 		}
 	};
 
-	button1->widthMode = SizeMode::Fill;
+	//button1->widthMode = SizeMode::Fill;
 
 	button2 = createButton(
 		"Button 2"
 	);
 
-	//button2->setAlign(HAlignment::Right, VAlignment::Bottom);
+	button2->setAlign(HAlignment::Center, VAlignment::Center);
 
 	//button2->widthMode = SizeMode::Fill;
 
@@ -43,15 +43,23 @@ void ConsoleWindow::init()
 
 	container = createWidget<Container>();
 
-	container = createWidget<Container>();
 
 	container->widthMode = SizeMode::Fill;
+	container->heightMode = SizeMode::Fill;
 
-	container->addChild(button1);
-	container->addChild(button2);
+
+	Cell* cell1 = createCell(button1);
+	cell1->setWeight(0.2);
+
+	Cell* cell2 = createCell(button2);
+	cell2->setWeight(0.8);
+
+
+	container->addCell(cell1);
+	container->addCell(cell2);
 
 	addWidget(container);
-	setTitle("First");
+	//setTitle("First");
 
 	//addWidget(button1);
 	//addWidget(button2);

@@ -3,11 +3,12 @@
 #include "Button.h"
 #include "Label.h"
 #include "TextInput.h"
+#include "Cell.h" // Убрать?
+#include "Container.h"
 
 #include "GUIObject.h"
 
 class WindowManager;
-
 
 
 class WindowHeader : public Widget
@@ -32,7 +33,9 @@ protected:
 
 private:
 
+	Container* container = nullptr;
 	Label* titleLabel = nullptr;
+	Button* closeButton = nullptr;
 };
 
 class WindowContent : public Widget
@@ -160,25 +163,36 @@ public:
 		return ptr;
 	}
 
-	Button* createButton(const std::string& text = "") {
+	Button* createButton(const std::string& text = "")
+	{
 		Button* button = createWidget<Button>();
 		button->setText(text);
 		return button;
 	}
 
-	Label* createLabel(const std::string& text = "") {
+	Label* createLabel(const std::string& text = "")
+	{
 		Label* label = createWidget<Label>();
 		label->setText(text);
 		return label;
 	}
 
-	TextInput* createTextInput(const std::string& text = "") {
+	TextInput* createTextInput(const std::string& text = "")
+	{
 		TextInput* textInput = createWidget<TextInput>();
 		textInput->setText(text);
 		return textInput;
 	}
 
+	Cell* createCell(Widget* widget)
+	{
+		Cell* cell = createWidget<Cell>();
+		cell->addChild(widget);
+		return cell;
+	}
+
 	void init();
+	void adjustSize();
 	
 	void layout();
 	void draw(Canvas& canvas);
@@ -218,8 +232,6 @@ private:
 	Rect2i screenRect;
 
 	WindowRoot* root = nullptr;
-
-	Button* closeButton = nullptr;
 
 	WindowHeader* header = nullptr;
 	WindowContent* content = nullptr;
