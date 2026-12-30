@@ -6,11 +6,11 @@
 #include "renderer/Canvas.h"
 
 #include "Window.h"
+#include "Container.h"
 
 class Button;
 class Label;
 class TextInput;
-class Container;
 
 class ConsoleWindow : public Window
 {
@@ -32,5 +32,5 @@ private:
 	Button* button1 = nullptr;
 	Button* button2 = nullptr;
 	TextInput* textInput = nullptr;
-	Container* container = nullptr;
+	HContainer* container = nullptr;
 };

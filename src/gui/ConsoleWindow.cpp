@@ -1,8 +1,8 @@
 #include "ConsoleWindow.h"
+
 #include "Button.h"
 #include "Label.h"
 #include "TextInput.h"
-#include "Container.h"
 
 #include "common/Debug.h"
 
@@ -41,7 +41,7 @@ void ConsoleWindow::init()
 		"test test test test test test test"
 	);
 
-	container = createWidget<Container>();
+	container = createWidget<HContainer>();
 
 
 	container->widthMode = SizeMode::Fill;
@@ -50,10 +50,11 @@ void ConsoleWindow::init()
 
 	Cell* cell1 = createCell(button1);
 	cell1->setWeight(0.2);
+	cell1->setHeightMode(SizeMode::Fill);
 
 	Cell* cell2 = createCell(button2);
 	cell2->setWeight(0.8);
-
+	cell2->setHeightMode(SizeMode::Fill);
 
 	container->addCell(cell1);
 	container->addCell(cell2);

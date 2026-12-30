@@ -10,11 +10,12 @@
 
 class WindowManager;
 
+constexpr int headerHeight = 30;
 
-class WindowHeader : public Widget
+class WindowHeader : public HContainer
 {
 public:
-	using Widget::Widget;
+	using HContainer::HContainer;
 
 	void init();
 
@@ -33,7 +34,6 @@ protected:
 
 private:
 
-	Container* container = nullptr;
 	Label* titleLabel = nullptr;
 	Button* closeButton = nullptr;
 };
@@ -46,18 +46,19 @@ public:
 	void init();
 };
 
-class WindowRoot : public Widget
+class WindowRoot : public VContainer
 {
 public:
-	using Widget::Widget;
+	using VContainer::VContainer;
 
-	void init(WindowContent* content, WindowHeader* header);
-	Size2i measureContent() override;
+	//void init(WindowContent* content, WindowHeader* header);
+	void init();
+	//Size2i measureContent() override;
 
 private:
 	
-	WindowContent* content;
-	WindowHeader* header;
+	//WindowContent* content;
+	//WindowHeader* header;
 };
 
 class Window
@@ -235,4 +236,7 @@ private:
 
 	WindowHeader* header = nullptr;
 	WindowContent* content = nullptr;
+
+	Cell* headerCell = nullptr;
+	Cell* contentCell = nullptr;
 };

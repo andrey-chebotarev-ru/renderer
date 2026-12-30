@@ -5,13 +5,15 @@
 #include "common/Debug.h"
 #include <algorithm>
 
-void Container::init()
+template<ContainerType type>
+void Container<type>::init()
 {
 	showBackground = false;
 	backgroundColor = buttonBackgroundColor;
 }
 
-Size2i Container::measureContent()
+template<ContainerType type>
+Size2i Container<type>::measureContent()
 {
 	Size2i size{};
 
@@ -23,28 +25,27 @@ Size2i Container::measureContent()
 
 		const Size2i childSize = child->calculateRequiredSize();
 
-		size.w += childSize.w;
-		size.h = std::max(size.h, childSize.h);
+		axis.getSize(size) += axis.getSize(childSize);
+		axis.getCrossSize(size) = std::max(axis.getCrossSize(size), axis.getCrossSize(childSize));
 	}
 
 	return size;
 }
 
-void Container::arrangeChildren()
+template<ContainerType type>
+void Container<type>::arrangeChildren()
 {	
 	// Общая доступная область куда мы должны вместить ячейки
 	const Rect2i contentRect = getContentRect();
 
 	// Доступное место - будем уменьшать по мере создания ячеек
-	int availableSize = contentRect.w;
-	int totalSize = contentRect.w;
-
-	int fillCount = 0;
+	int freeSize = axis.getSize(contentRect);
+	float totalWeight = 0;
 
 	cellRects.clear();
 	cellRects.resize(children.size());
 
-	// Первый проход: заполняем ячейки минимальным размером каждого дочернего элемента
+	// Первый проход: заполняем ячейки минимальным размером каждого дочернего элемента, поперечную координату и считаем сумму всех весов
 	for (int idx = 0; idx < children.size(); idx++) {
 
 		const Cell* cell = static_cast<Cell*>(children[idx]);
@@ -55,87 +56,46 @@ void Container::arrangeChildren()
 		cellRect.w = requiredSize.w;
 		cellRect.h = requiredSize.h;
 
-		if (cell->getWidthMode() == SizeMode::Fill)
-		{
-			// Подсчитываем количество виджетов с fill для дальнейшего распределения
-			fillCount++;
-		}
+		freeSize -= axis.getSize(cellRect);
+		freeSize = std::max(0, freeSize);
 
-		// Размер может стать отрицательным!
-		availableSize -= cellRect.w;
+		totalWeight += cell->getWeight();
 	}
 
-	availableSize = std::max(0, availableSize);
+	int pos = axis.getMainPos(contentRect);
 
-	
-
-	totalSize = availableSize;
-
-	// Второй проход: распределяем остаток пространства между fill-виджетами с непустой пропорцией
+	// Второй проход: распределяем остаток пространства пропорционно весам и вычисляем продольную координату
 	for (int idx = 0; idx < children.size(); idx++) {
 
 		Cell* cell = static_cast<Cell*>(children[idx]);
 		Rect2i& cellRect = cellRects[idx];
 		
-		if (cell->getWidthMode() == SizeMode::Fill && cell->getWeight() > 0)
-		{
-			// Высчитываем добавленное пространство исходя из пропорции
-			int extraWidth = totalSize * cell->getWeight();
+		const float ratio = totalWeight > 0.0f
+			? cell->getWeight() / totalWeight
+			: 0.0f;
 
-			cellRect.w += extraWidth;
-			availableSize -= extraWidth;
+		// Высчитываем добавленное пространство исходя из пропорции
+		int extraSize = ratio * freeSize;
 
-			fillCount--;
-		}
-	}
+		axis.getSize(cellRect) += extraSize;
 
-	int x = contentRect.x;
-
-	// Третий проход: равномерно распределяем остаток пространства между fill-виджетами с пустой пропорцией
-	// Вычисляем координаты
-	for (int idx = 0; idx < children.size(); idx++) {
-
-		Cell* cell = static_cast<Cell*>(children[idx]);
-		Rect2i& cellRect = cellRects[idx];
-
-		if (cell->getWidthMode() == SizeMode::Fill && cell->getWeight() == 0)
-		{
-			// Для простоты пока что распределим грубо поровну
-			int extraWidth = availableSize / fillCount;
-
-			cellRect.w += extraWidth;
-			availableSize -= extraWidth; // Можно досрочно завершить цикл если доступный размер уже нулевой
-
-			fillCount--;
-		}
-
-		cellRect.x = x;
-		cellRect.y = contentRect.y;
+		axis.getMainPos(cellRect) = pos;
+		axis.getCrossPos(cellRect) = axis.getCrossPos(contentRect);
 
 		// Высота одна и та же - виджета с максимальной высотой
-		cellRect.h = contentRect.h;
+		axis.getCrossSize(cellRect) = axis.getCrossSize(contentRect);
 
-		x += cellRect.w;
+		pos += axis.getSize(cellRect);
 
 		cell->arrange(contentRect, contentViewport, cellRect);
 	}
 }
 
-void Container::drawContent(Canvas& canvas, int width, int height)
-{
-	/*
-	Rect2i contentRect = getContentRect();
-
-	for (auto cellRect : cellRects) {	
-		cellRect.x -= contentRect.x;
-		cellRect.y -= contentRect.y;
-
-		canvas.drawRect(cellRect, Color::black);
-	}
-	*/
-}
-
-void Container::addCell(Cell* cell)
+template<ContainerType type>
+void Container<type>::addCell(Cell* cell)
 {
 	Widget::addChild(cell);
 }
+
+template class Container<ContainerType::Horizontal>;
+template class Container<ContainerType::Vertical>;

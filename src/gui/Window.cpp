@@ -11,6 +11,10 @@ void WindowHeader::init()
 {
 	showBackground = true;
 
+	setWidthMode(SizeMode::Fill);
+	setHeightMode(SizeMode::Fixed);
+	setHeight(headerHeight);
+
 	titleLabel = window.createLabel();
 
 	titleLabel->setAlign(HAlignment::Left, VAlignment::Center);
@@ -32,24 +36,21 @@ void WindowHeader::init()
 
 	Cell* titleCell = window.createCell(titleLabel);
 	
-	titleCell->setWidthMode(SizeMode::Auto);
-	titleCell->setHeightMode(SizeMode::Fill);
+	titleCell->setWeight(0);
+	titleCell->mouseTransparent = true;
 
 	Cell* controlCell = window.createCell(closeButton);
 
-	controlCell->setWidthMode(SizeMode::Fill);
-	controlCell->setHeightMode(SizeMode::Fill);
-	titleCell->mouseTransparent = true;
+	controlCell->setWeight(1);
+	controlCell->mouseTransparent = true;
 
-	container = window.createWidget<Container>();
+	setWidthMode(SizeMode::Fill);
+	setHeightMode(SizeMode::Fill);
 
-	container->widthMode = SizeMode::Fill;
-
-	container->mouseTransparent = true;
-	container->addCell(titleCell);
-	container->addCell(controlCell);
-
-	addChild(container);
+	mouseTransparent = true;
+	
+	addCell(titleCell);
+	addCell(controlCell);
 
 	padding.set(5, 0);
 }
@@ -64,20 +65,24 @@ void WindowHeader::drawBackground(Canvas& canvas, int width, int height)
 
 void WindowHeader::drawContent(Canvas& canvas, int width, int height)
 {
+
 }
 
-constexpr int headerHeight = 30;
+
 
 void WindowContent::init()
 {
 	showBackground = true;
 	backgroundColor = windowBackground;
 
+	setWidthMode(SizeMode::Fill);
+	setHeightMode(SizeMode::Fill);
+
 	padding.set(10);
 }
 
 
-
+/*
 void WindowRoot::init(WindowContent* content, WindowHeader* header)
 {
 	this->content = content;
@@ -88,7 +93,17 @@ void WindowRoot::init(WindowContent* content, WindowHeader* header)
 	border.setColor(borderColorDark);
 	border.setSize(1);
 }
+*/
 
+void WindowRoot::init()
+{
+	showBackground = false;
+
+	border.setColor(borderColorDark);
+	border.setSize(1);
+}
+
+/*
 Size2i WindowRoot::measureContent()
 {
 	header->measure();
@@ -99,6 +114,7 @@ Size2i WindowRoot::measureContent()
 
 	return { width, height };
 }
+*/
 
 Window::Window(WindowManager& windowManager, const Font& font)
 	: windowManager(windowManager), font(font)
@@ -107,22 +123,26 @@ Window::Window(WindowManager& windowManager, const Font& font)
 
 	content = createWidget<WindowContent>();
 
-	root = createWidget<WindowRoot>(
-		content,
-		header
-	);
+	root = createWidget<WindowRoot>();
 
-	content->widthMode = SizeMode::Fill;
-	content->heightMode = SizeMode::Fill;
-	content->setPos(0, headerHeight);
+	//content->widthMode = SizeMode::Fill;
+	//content->heightMode = SizeMode::Fill;
+	//content->setPos(0, headerHeight);
 
-	header->widthMode = SizeMode::Fill;
-	header->heightMode = SizeMode::Fixed;
-	header->setPos(0, 0);
-	header->setHeight(headerHeight);
+	//header->widthMode = SizeMode::Fill;
+	//header->heightMode = SizeMode::Fixed;
+	//header->setPos(0, 0);
+	//header->setHeight(headerHeight);
 	
-	root->addChild(header);
-	root->addChild(content);
+	headerCell = createCell(header);
+	
+	contentCell = createCell(content);
+	
+	contentCell->setWeight(1.0f);
+
+	root->addCell(headerCell);
+	root->addCell(contentCell);
+
 }
 
 void Window::init()
@@ -237,7 +257,7 @@ GUIObject Window::findObject(int x, int y)
 			result.widget = findWidget(x, y);
 
 			// Курсор в области заголовка, пустой области окна или навден на какой-то виджет
-			if (result.widget == header) {
+			if (result.widget == headerCell) {
 				result.type = GUIObjectType::WindowHeader;
 			}
 			else if (result.widget == content) {
