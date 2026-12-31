@@ -71,12 +71,12 @@ Size2i Widget::calculateArrangedSize(const Rect2i& parentContentRect) const
 	Size2i arranged;
 
 	arranged.w =
-		widthMode == SizeMode::Fill
+		wSizeMode == SizeMode::Fill
 		? std::max(0, parentContentRect.w - extent.w)
 		: measure.w;
 
 	arranged.h =
-		heightMode == SizeMode::Fill
+		hSizeMode == SizeMode::Fill
 		? std::max(0, parentContentRect.h - extent.h)
 		: measure.h;
 
@@ -128,12 +128,12 @@ void Widget::calculateLocalRect(const Rect2i& parentRect, const Rect2i& cell)
 		? std::abs(y) * 2 : y;
 
 	const int width =
-		widthMode == SizeMode::Fill
+		wSizeMode == SizeMode::Fill
 		? std::max(0, cell.w - extentX)
 		: measuredSize.w;
 
 	const int height =
-		heightMode == SizeMode::Fill
+		hSizeMode == SizeMode::Fill
 		? std::max(0, cell.h - extentY)
 		: measuredSize.h;
 
@@ -148,7 +148,7 @@ void Widget::calculateLocalRect(const Rect2i& parentRect, const Rect2i& cell)
 	if (vAlign == VAlignment::Center) {
 		offsetY = cell.h / 2 - height / 2;
 	}
-	else if (vAlign == VAlignment::Center) {
+	else if (vAlign == VAlignment::Bottom) {
 		y = -y;
 		offsetY = cell.h - height;
 	}
@@ -169,11 +169,11 @@ void Widget::measure()
 	measuredSize.w = contentSize.w + padding.left + padding.right + border.size.left + border.size.right;
 	measuredSize.h = contentSize.h + padding.top + padding.bottom + border.size.top + border.size.bottom;
 
-	if (widthMode == SizeMode::Fixed) {
+	if (wSizeMode == SizeMode::Fixed) {
 		measuredSize.w = sourceRect.w;
 	}
 
-	if (heightMode == SizeMode::Fixed) {
+	if (hSizeMode == SizeMode::Fixed) {
 		measuredSize.h = sourceRect.h;
 	}
 }
@@ -224,11 +224,13 @@ void Widget::layout()
 	arrange(screenRect, screenRect, screenRect);
 }
 
-void Widget::draw(Canvas canvas)
+void Widget::draw(Canvas canvas, bool debugMode)
 {
 	if (!visible) {
 		return;
 	}
+
+	
 
 	canvas.setOrigin(absoluteRect.x, absoluteRect.y);
 	canvas.setViewport(widgetViewport);
@@ -243,19 +245,33 @@ void Widget::draw(Canvas canvas)
 		drawBackground(canvas, clientRect.w, clientRect.h);
 	}
 
+	if (debugMode) {
+		canvas.setOrigin(0, 0);
+		canvas.setViewport(canvas.getViewport());
+		canvas.drawRect(absoluteRect, Color::red);
+	}
+
 	if (!contentVisible) {
 		return;
 	}
 
+	
+	
 	canvas.setOrigin(contentRect.x, contentRect.y);
 	canvas.setViewport(contentViewport);
 
 	drawContent(canvas, contentRect.w, contentRect.h);
 
+	
+
 	for (auto& child : children) {
 		// Передача canvas по значению. Таким образом в текущем методе его параметры останутся неизменными
-		child->draw(canvas);
+		child->draw(canvas, debugMode);
 	}
+
+	
+	
+	
 }
 
 void Widget::drawBorder(Canvas& canvas, int width, int height)
@@ -312,6 +328,26 @@ void Widget::arrangeChildren()
 
 		child->arrange(contentRect, contentViewport, contentRect);
 	}
+}
+
+void Widget::onSetFocus()
+{
+
+}
+
+void Widget::onRemoveFocus()
+{
+
+}
+
+void Widget::onKeyDown(Key key)
+{
+
+}
+
+void Widget::onTextInput(uint8_t ch)
+{
+
 }
 
 void Widget::onMouseButtonDown(int x, int y)

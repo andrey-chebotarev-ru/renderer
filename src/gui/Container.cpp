@@ -1,5 +1,6 @@
 #include "Container.h"
 
+#include "Window.h"
 #include "Cell.h"
 
 #include "common/Debug.h"
@@ -92,9 +93,17 @@ void Container<type>::arrangeChildren()
 }
 
 template<ContainerType type>
-void Container<type>::addCell(Cell* cell)
+Cell* Container<type>::createCell(Widget* widget)
 {
-	Widget::addChild(cell);
+	Cell* cell = window.createWidget<Cell>();
+
+	if (widget) {
+		cell->addChild(widget);
+	}
+	
+	addChild(cell);
+
+	return cell;
 }
 
 template class Container<ContainerType::Horizontal>;

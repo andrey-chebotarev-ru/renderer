@@ -90,6 +90,8 @@ SDLRefresh refresh(gameRenderer);
 static int textOffsetX = 0;
 static int textOffsetY = 0;
 
+static bool guiDebugMode = false;
+
 static SDL_SystemCursor getRisizeCursor(uint8_t edge)
 {
     using E = ResizeEdge;
@@ -262,7 +264,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
     case SDL_EVENT_QUIT:
         return SDL_APP_SUCCESS;
     case SDL_EVENT_TEXT_INPUT:
-        //consoleWindow.input(event->text.text);
+        guiManager.textInput(event->text.text);
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (pause && event->button.button == SDL_BUTTON_LEFT) {
@@ -279,11 +281,15 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
         if (pause) {
             if (event->key.key == SDLK_BACKSPACE) {
-                //consoleWindow.backspace();
+                guiManager.keyDown(Key::Backspace);
             }
 
             if (event->key.key == SDLK_ESCAPE || event->key.key == SDLK_TAB) {
                 togglePause();
+            }
+
+            if (event->key.key == SDLK_8) {
+                guiDebugMode = !guiDebugMode;
             }
         }
         else {
@@ -311,6 +317,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
             if (event->key.key == SDLK_7) {
                 renderOpts.useSpanBuffer = !renderOpts.useSpanBuffer;
             }
+            
             if (event->key.key == SDLK_W) {
                 moveForward = true;
             }
@@ -442,7 +449,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
             float mouseX, mouseY;
             SDL_GetMouseState(&mouseX, &mouseY);
             gameRenderer.dimScreen(128);
-            guiManager.update(gameRenderer.getCanvas(), mouseX, mouseY);
+            guiManager.update(gameRenderer.getCanvas(), mouseX, mouseY, guiDebugMode);
         }
 
         int leafIdx = BSP::getLeafIdx(map.tree, camera.position);
@@ -474,7 +481,8 @@ Leaf: {} ({}) Portals: {}
 Clearing time: {:.2f}
 BSP traversal time: {:.2f}
 Span preparation time: {:.2f}
-Rasterization time: {:.2f})",
+Rasterization time: {:.2f}
+GUI debug mode: {})",
             fps,
             renderStat.polyCount, renderStat.trisCount, renderStat.entCount, renderStat.spanCount, renderStat.clippedSpanCount, renderStat.occupiedRowCount,
             leafIdx, type, leaf.portalIdxs.size(),
@@ -487,7 +495,8 @@ Rasterization time: {:.2f})",
             renderStat.clearTime,
             renderStat.bspTime,
             renderStat.spanTime,
-            renderStat.rasterTime
+            renderStat.rasterTime,
+            guiDebugMode ? "On" : "Off"
         );
     }
 

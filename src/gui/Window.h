@@ -185,18 +185,11 @@ public:
 		return textInput;
 	}
 
-	Cell* createCell(Widget* widget)
-	{
-		Cell* cell = createWidget<Cell>();
-		cell->addChild(widget);
-		return cell;
-	}
-
 	void init();
 	void adjustSize();
 	
 	void layout();
-	void draw(Canvas& canvas);
+	void draw(Canvas& canvas, bool debug = false);
 
 	Widget* findWidget(int x, int y);
 	static uint8_t findResizeAreas(const Rect2i& windowRect, int x, int y);

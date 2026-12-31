@@ -8,9 +8,8 @@ void Cell::init()
 {
 	showBackground = false;
 
-	border.setSize(1);
-	border.setColor(Color::black);
-
-	widthMode = SizeMode::Fill;
-	heightMode = SizeMode::Fill;
+	setSizeMode(
+		SizeMode::Fill,
+		SizeMode::Fill
+	);
 }

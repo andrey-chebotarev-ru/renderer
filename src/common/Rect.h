@@ -2,7 +2,7 @@
 
 #include "Common.h"
 
-template<typename T>
+template<typename T, T defaultValue>
 struct Rect2
 {
 	Rect2(T x, T y, T w, T h) :
@@ -10,7 +10,7 @@ struct Rect2
 	}
 
 	Rect2() {
-		x = y = w = h = 0;
+		x = y = w = h = defaultValue;
 	}
 
 	bool pointInside(T x, T y) const
@@ -37,7 +37,7 @@ struct Rect2
 	T h;
 };
 
-using Rect2i = Rect2<int>;
-using Rect2f = Rect2<float>;
+using Rect2i = Rect2<int, 0>;
+using Rect2f = Rect2<float, 0.0f>;
 
 bool intersect(const Rect2i& a, const Rect2i& b, Rect2i& result);

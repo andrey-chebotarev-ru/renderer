@@ -59,11 +59,6 @@ Window* WindowManager::getTopWindow() const
 	return visibleWindows.front();
 }
 
-Window* WindowManager::getCurrentWindow() const
-{
-	return currentWindow;
-}
-
 /*
 * Установка фокуса на определенное окно
 * При передаче nullptr фокус снимается с текущего окна
@@ -80,14 +75,14 @@ void WindowManager::setFocus(Window* window)
 	}
 
 	// Текущее окно уже в фокусе
-	if (window == getCurrentWindow()) {
+	if (window == focus.window) {
 		window->setActive(true);
 		return;
 	}
 
 	// Деактивируем старое окно
-	if (currentWindow != nullptr) {
-		currentWindow->setActive(false);
+	if (focus.window != nullptr) {
+		focus.window->setActive(false);
 	}
 
 	// И активируем найденное
@@ -97,14 +92,13 @@ void WindowManager::setFocus(Window* window)
 	std::rotate(visibleWindows.begin(), visibleWindows.begin() + idx, visibleWindows.begin() + idx + 1);
 
 	// Обновляем указатель на окно в фокусе
-	currentWindow = window;
+	focus.window = window;
 }
 
 void WindowManager::removeFocus()
 {
-	if (currentWindow != nullptr) {
-		currentWindow->setActive(false);
-		currentWindow = nullptr;
+	if (focus.window != nullptr) {
+		focus.window->setActive(false);
 	}
 }
 
@@ -117,11 +111,11 @@ void WindowManager::layout(Canvas& canvas)
 	}
 }
 
-void WindowManager::draw(Canvas& canvas)
+void WindowManager::draw(Canvas& canvas, bool debugMode = false)
 {
 	// Рисуем окна от дальних к ближним
 	for (auto iter = visibleWindows.rbegin(); iter != visibleWindows.rend(); iter++) {
-		(*iter)->draw(canvas);
+		(*iter)->draw(canvas, debugMode);
 	}
 }
 
@@ -153,7 +147,7 @@ bool WindowManager::hideWindow(Window* window)
 	}
 
 	// Если скрываем текущее окно - убираем фокус
-	if (window == currentWindow) {
+	if (window == focus.window) {
 		removeFocus();
 	}
 

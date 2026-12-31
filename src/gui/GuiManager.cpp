@@ -11,13 +11,13 @@ GUIManager::GUIManager(const Font& font)
 
 }
 
-void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
+void GUIManager::update(Canvas& canvas, int mouseX, int mouseY, bool debugMode)
 {
 	// Ограничим координаты курсора областью отрисовки
 	mouseX = std::clamp(mouseX, 0, canvas.getWidth());
 	mouseY = std::clamp(mouseY, 0, canvas.getHeight());
 
-	Window* currentWindow = windowManager.getCurrentWindow();
+	Window* currentWindow = windowManager.getFocusWindow();
 
 	if (mouseCapture.active) {
 		switch (mouseCapture.target.type) {
@@ -37,7 +37,7 @@ void GUIManager::update(Canvas& canvas, int mouseX, int mouseY)
 	
 	windowManager.layout(canvas);
 	trackMouse(mouseX, mouseY);
-	windowManager.draw(canvas);
+	windowManager.draw(canvas, debugMode);
 }
 
 void GUIManager::updateHover(const GUIObject& newObject)
@@ -89,7 +89,7 @@ void GUIManager::trackMouse(int x, int y)
 		}
 	}
 	else {
-		Window* currentWindow = windowManager.getCurrentWindow();
+		Window* currentWindow = windowManager.getFocusWindow();
 
 		if (currentWindow != nullptr) {
 			target = currentWindow->findObject(x, y);
@@ -221,6 +221,23 @@ void GUIManager::mouseEvent(int x, int y, bool down)
 		case GUIObjectType::Window:
 			break;
 		}
+
+		// Обновляем фокус (нужно упростить код)
+		GUIObject focus = windowManager.getFocus();
+
+		if (hit != focus) {
+
+			if (focus.widget) {
+				focus.widget->onRemoveFocus();
+			}
+
+			if (hit.widget) {
+				hit.widget->onSetFocus();
+			}
+
+			windowManager.setFocus(hit);
+
+		}
 	}
 	else {
 
@@ -294,4 +311,26 @@ void GUIManager::setFocus(Window* window)
 	assert(window);
 
 	windowManager.setFocus(window);
+}
+
+void GUIManager::textInput(const std::string& text)
+{
+	Widget* widget = windowManager.getFocusWidget();
+
+	if (widget) {
+		for (unsigned char ch : text) {
+			if (ch >= 32 && ch <= 126) {
+				widget->onTextInput(static_cast<uint8_t>(ch));
+			}
+		}
+	}
+}
+
+void GUIManager::keyDown(Key key)
+{
+	Widget* widget = windowManager.getFocusWidget();
+
+	if (widget) {
+		widget->onKeyDown(key);
+	}
 }

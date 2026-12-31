@@ -18,7 +18,7 @@ public:
 
 	void init();
 
-	void addCell(Cell* cell);
+	Cell* createCell(Widget* widget);
 
 protected:
 

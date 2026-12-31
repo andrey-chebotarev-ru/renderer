@@ -34,12 +34,12 @@ void WindowHeader::init()
 			window.close();
 		};
 
-	Cell* titleCell = window.createCell(titleLabel);
+	Cell* titleCell = createCell(titleLabel);
 	
 	titleCell->setWeight(0);
 	titleCell->mouseTransparent = true;
 
-	Cell* controlCell = window.createCell(closeButton);
+	Cell* controlCell = createCell(closeButton);
 
 	controlCell->setWeight(1);
 	controlCell->mouseTransparent = true;
@@ -49,9 +49,6 @@ void WindowHeader::init()
 
 	mouseTransparent = true;
 	
-	addCell(titleCell);
-	addCell(controlCell);
-
 	padding.set(5, 0);
 }
 
@@ -124,25 +121,13 @@ Window::Window(WindowManager& windowManager, const Font& font)
 	content = createWidget<WindowContent>();
 
 	root = createWidget<WindowRoot>();
-
-	//content->widthMode = SizeMode::Fill;
-	//content->heightMode = SizeMode::Fill;
-	//content->setPos(0, headerHeight);
-
-	//header->widthMode = SizeMode::Fill;
-	//header->heightMode = SizeMode::Fixed;
-	//header->setPos(0, 0);
-	//header->setHeight(headerHeight);
 	
-	headerCell = createCell(header);
+	headerCell = root->createCell(header);
 	
-	contentCell = createCell(content);
+	contentCell = root->createCell(content);
 	
+	headerCell->setWeight(0.0f);
 	contentCell->setWeight(1.0f);
-
-	root->addCell(headerCell);
-	root->addCell(contentCell);
-
 }
 
 void Window::init()
@@ -152,8 +137,8 @@ void Window::init()
 
 void Window::adjustSize()
 {
-	root->widthMode = SizeMode::Auto;
-	root->heightMode = SizeMode::Auto;
+	root->wSizeMode = SizeMode::Auto;
+	root->hSizeMode = SizeMode::Auto;
 
 	root->measure();
 
@@ -164,8 +149,8 @@ void Window::adjustSize()
 	minWidth = size.w;
 	minHeight = size.h;
 
-	root->widthMode = SizeMode::Fixed;
-	root->heightMode = SizeMode::Fixed;
+	root->wSizeMode = SizeMode::Fixed;
+	root->hSizeMode = SizeMode::Fixed;
 }
 
 Rect2i Window::getScreenRect() const
@@ -178,9 +163,9 @@ void Window::layout()
 	root->layout();
 }
 
-void Window::draw(Canvas& canvas)
+void Window::draw(Canvas& canvas, bool debug)
 {
-	root->draw(canvas);
+	root->draw(canvas, debug);
 }
 
 Widget* Window::findWidget(int x, int y)

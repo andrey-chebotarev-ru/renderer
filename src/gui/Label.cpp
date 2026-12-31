@@ -2,12 +2,13 @@
 
 void Label::init()
 {
-	showBackground = false;
+	setBackgroundEnabled(false);
 
 	border.setSize(0);
 
 	setTextColor(Color::black);
 	setTextOutlineEnabled(false);
+
 }
 
 Size2i Label::measureContent()

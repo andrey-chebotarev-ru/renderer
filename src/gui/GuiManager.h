@@ -22,6 +22,12 @@ public:
 		bool active = false;
 	};
 
+	struct Focus
+	{
+		Window* window = nullptr;
+		Widget* widget = nullptr;
+	};
+
 	void setScreenRect(const Rect2i& screenRect) {
 		windowManager.setScreenRect(screenRect);
 	}
@@ -43,7 +49,7 @@ public:
 
 	void mouseEvent(int x, int y, bool down);
 
-	void update(Canvas& canvas, int mouseX, int mouseY);
+	void update(Canvas& canvas, int mouseX, int mouseY, bool debugMode = false);
 
 	bool showWindow(Window* window);
 	bool hideWindow(Window* window);
@@ -52,14 +58,19 @@ public:
 
 	void setFocus(Window* window);
 
+	void textInput(const std::string& text);
+
+	void keyDown(Key key);
+
 	std::function<void(uint8_t edge)> setCursor;
 
 private:
 
 	WindowManager windowManager;
 
-	Window* currentWindow = nullptr;
 	GUIObject currentObject; // Объект GUI, который в данный момент находится под курсором
+
+	GUIObject focus; // Объект, который в данный момент находится в фокусе (не используется, владелец фокуса - window manager)
 
 	MouseCapture mouseCapture;
 

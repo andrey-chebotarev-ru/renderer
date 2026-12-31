@@ -32,5 +32,6 @@ private:
 	Button* button1 = nullptr;
 	Button* button2 = nullptr;
 	TextInput* textInput = nullptr;
-	HContainer* container = nullptr;
+	HContainer* hContainer = nullptr;
+	VContainer* vContainer = nullptr;
 };

@@ -23,6 +23,12 @@ constexpr color_t inputBackroundColor = 0xE71C;
 
 int calculateTextWidth(const std::string& text, const Font& font);
 
+enum class Key
+{
+	Enter,
+	Backspace
+};
+
 template<typename T, T defaultValue>
 struct Size
 {
@@ -152,18 +158,24 @@ public:
 		sourceRect = rect;
 	}
 
-	Widget* setPos(int x, int y)
+	void setBackgroundEnabled(bool enable) {
+		showBackground = enable;
+	}
+
+	void setBackgroundColor(color_t color) {
+		backgroundColor = color;
+	}
+
+	void setPos(int x, int y)
 	{
 		sourceRect.x = x;
 		sourceRect.y = y;
-		return this;
 	}
 
-	Widget* setSize(int width, int height)
+	void  setSize(int width, int height)
 	{
 		sourceRect.w = width;
 		sourceRect.h = height;
-		return this;
 	}
 
 	Widget* setWidth(int width)
@@ -172,10 +184,8 @@ public:
 		return this;
 	}
 
-	Widget* setHeight(int height)
-	{
+	void setHeight(int height) {
 		sourceRect.h = height;
-		return this;
 	}
 
 	void setAlign(HAlignment hAlign = HAlignment::Left, VAlignment vAlign = VAlignment::Top)
@@ -238,40 +248,42 @@ public:
 		return textStyle.drawOutline;
 	}
 
-	Widget* setHAlign(HAlignment alignment) {
+	void setHAlign(HAlignment alignment) {
 		hAlign = alignment;
-		return this;
 	}
 
 	HAlignment getHAlign() const {
 		return hAlign;
 	}
 
-	Widget* setVAlign(VAlignment alignment) {
+	void setVAlign(VAlignment alignment) {
 		vAlign = alignment;
-		return this;
 	}
 
 	VAlignment getVAlign() const {
 		return vAlign;
 	}
 
-	Widget* setWidthMode(SizeMode mode) {
-		widthMode = mode;
-		return this;
+	void setWidthMode(SizeMode sizeMode) {
+		wSizeMode = sizeMode;
 	}
 
 	SizeMode getWidthMode() const {
-		return widthMode;
+		return wSizeMode;
 	}
 
-	Widget* setHeightMode(SizeMode mode) {
-		heightMode = mode;
-		return this;
+	void setHeightMode(SizeMode sizeMode) {
+		hSizeMode = sizeMode;
 	}
 
 	SizeMode getHeightMode() const {
-		return heightMode;
+		return hSizeMode;
+	}
+
+	void setSizeMode(SizeMode wSizeMode, SizeMode hSizeMode)
+	{
+		this->wSizeMode = wSizeMode;
+		this->hSizeMode = hSizeMode;
 	}
 
 	Size2i calculateRequiredSize() const;
@@ -289,7 +301,7 @@ public:
 
 	void layout();
 
-	void draw(Canvas canvas);
+	void draw(Canvas canvas, bool debugMode = false);
 
 	void addChild(Widget* widget);
 
@@ -299,6 +311,10 @@ public:
 
 	bool pointInside(int x, int y);
 
+	virtual void onSetFocus();
+	virtual void onRemoveFocus();
+	virtual void onKeyDown(Key key);
+	virtual void onTextInput(uint8_t ch);
 	virtual void onMouseButtonDown(int x, int y);
 	virtual void onMouseButtonUp(int x, int y);
 	virtual void onMouseEnter();
@@ -309,8 +325,8 @@ public:
 
 	Border border;
 
-	SizeMode widthMode = SizeMode::Auto;
-	SizeMode heightMode = SizeMode::Auto;
+	SizeMode wSizeMode = SizeMode::Auto;
+	SizeMode hSizeMode = SizeMode::Auto;
 
 	Size2i measuredSize;
 

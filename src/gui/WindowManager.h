@@ -35,7 +35,21 @@ public:
 
 	Window* getTopWindow() const;
 
-	Window* getCurrentWindow() const;
+	void setFocus(const GUIObject& object) {
+		focus = object;
+	}
+
+	GUIObject getFocus() const {
+		return focus;
+	}
+
+	Window* getFocusWindow() const {
+		return focus.window;
+	}
+
+	Widget* getFocusWidget() const {
+		return focus.widget;
+	}
 
 	Rect2i getScreenRect() const {
 		return screenRect;
@@ -50,7 +64,7 @@ public:
 
 	void layout(Canvas& canvas);
 
-	void draw(Canvas& canvas);
+	void draw(Canvas& canvas, bool debugMode);
 
 	bool showWindow(Window* window);
 	bool hideWindow(Window* window);
@@ -64,7 +78,7 @@ private:
 	std::vector<std::unique_ptr<Window>> windows;
 	std::vector<Window*> visibleWindows;
 
-	Window* currentWindow = nullptr;
+	GUIObject focus;
 
 	GUIManager& guiManager;
 };
